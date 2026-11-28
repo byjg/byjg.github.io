@@ -148,7 +148,8 @@ On the node, the VM lives in `/var/lib/nimbus/vms/<id>/`:
 - `disk.qcow2`, a copy-on-write disk over the cloud image, which the node
   downloads once into `/var/lib/nimbus/vms/images/` and shares between VMs;
 - `seed.iso`, the cloud-init seed: the hostname, your SSH keys, and
-  `qemu-guest-agent`, through which the node learns the VM's address;
+  `qemu-guest-agent`, through which the node learns the VM's address and what
+  its filesystems use;
 - `vars.fd`, the VM's UEFI variables;
 - `console.log`, its serial console.
 
@@ -193,8 +194,8 @@ nimbus vm list
 ```
 
 ```
-ID           NAME  NODE          IMAGE         CPU     MEMORY     DISK       STATUS   ADDRESS       LOGIN
-vm-3f9a12c0  web   raspberry-01  ubuntu-24.04  0.31/2  1.4G/2G    2.6G/20G   running  192.168.1.50  ssh ubuntu@192.168.1.50
+ID           NAME  NODE          IMAGE         CPU     MEMORY     DISK            STATUS   ADDRESS       LOGIN
+vm-3f9a12c0  web   raspberry-01  ubuntu-24.04  0.31/2  1.4G/2G    3.1G/2.6G/20G   running  192.168.1.50  ssh ubuntu@192.168.1.50
 ```
 
 The address appears once the guest is up and cloud-init has installed
@@ -204,19 +205,33 @@ address of the VM's own network card on the bridge, from your network's DHCP.
 ### What a VM uses
 
 While a VM runs, CPU, MEMORY and DISK show what it uses on its host over what
-it was given. The host measures them, so nothing runs inside the guest for it:
+it was given. The host measures them, so nothing runs inside the guest for it,
+except what the guest uses of its disk:
 
 - **CPU:** vCPUs in use, averaged since the agent's previous heartbeat.
 - **Memory:** the guest memory QEMU has touched, and QEMU itself. A guest
   that has not touched all of its memory yet shows less than it was given. The
   host's cache of the VM's disk file is not counted: the kernel drops it when
   it needs the memory.
-- **Disk:** what the VM has written over the image it started from. The
-  image is shared by the VMs made from it and is not counted, so this is less
-  than `df` shows in the guest.
+- **Disk:** three figures, used / taken / given.
+  - *Used* is what the guest's filesystems use, as `df` shows in the guest
+    (without `/boot` and the EFI partition), from its guest agent. It is left
+    out while the guest agent does not answer.
+  - *Taken* is the space the disk file takes on the host: what the VM has
+    written over the image it started from. The image is shared by the VMs made
+    from it and is not counted, so a VM that has written little takes less
+    than it uses.
+  - A file deleted in the guest still takes its space on the host until the
+    guest trims it: Ubuntu and Debian run `fstrim` weekly, or run
+    `sudo fstrim -av` in the guest. What the file takes beyond what the guest
+    uses is what is waiting for a trim. A VM created before Nimbus passed trims
+    on to the file keeps its disk file's size until its QEMU command line is
+    written again: by `nimbus vm resize`, or by creating the VM again. A
+    restart alone keeps the old command line.
 
 The figures show up one heartbeat after the VM starts, or after the agent
-restarts. The VMs page shows the same as bars.
+restarts. The VMs page shows the same as bars; the disk's bar shows what the
+guest uses, then, muted, what the file takes beyond it.
 
 ### What a VM host has left
 
@@ -267,6 +282,55 @@ as `error` with the reason.
 A grown disk shows in the guest on its next boot: the Ubuntu and Debian cloud
 images grow their root partition and filesystem by themselves (cloud-init's
 `growpart` and `resizefs` run on every boot). A disk cannot shrink.
+
+A VM with a profile leaves it when you resize it (see below): it no longer has
+what the profile gives. The command and the Resize dialog say so first.
+
+## VM profiles
+
+A VM profile is what a VM is created with, without creating one: the image,
+vCPUs, memory, disk, SSH keys and SSH profiles, and cloud-init.
+
+```bash
+nimbus vm-profile create --name runner --image ubuntu-24.04 --cpu 8 --memory 16G --disk 80G \
+  --ssh-profile deploy --cloud-init runner.yaml
+nimbus vm create --name ci-1 --node gmktec --profile runner
+nimbus vm create --name ci-2 --node gmktec --profile runner --ssh-key ~/.ssh/extra.pub
+```
+
+The profile is checked like a VM would be (a known image or an https URL,
+whole vCPUs, public keys, SSH profiles with a key, cloud-init), so a VM created
+from it is not refused for them later; it can still be refused when its node
+has no room. With `--profile`, `vm create` refuses `--image`, `--size`, `--cpu`,
+`--memory` and `--disk`; `--ssh-key` and `--ssh-profile` add to the profile's
+keys, and `--cloud-init` replaces its cloud-init. A profile's cloud-init can
+hold secrets: it is stored encrypted, and never shown again.
+
+### Applying a profile to VMs
+
+```bash
+nimbus vm apply-profile runner ci-1 ci-2 ci-3
+```
+
+Each VM gets the profile's vCPUs and memory, and its disk when that is larger:
+a disk only grows, so a VM with a larger one keeps it. The image, keys and
+cloud-init are only used when a VM is created, so they do not change. It is a
+resize: a running VM that changes is shut down and started again (the command
+asks first, unless `--yes`), a stopped one stays stopped, and the new size has
+to fit on the VM host. A VM that already has what the profile gives is only
+linked to it, without a restart. The VMs page has the same as **Apply
+profile**, for the selected VMs.
+
+### Which VMs use a profile
+
+A VM remembers the profile it was created with or last had applied: the
+PROFILE column of `nimbus vm list`, and the Profile column of the VMs page.
+`nimbus vm-profile list` shows each profile's VMs.
+
+`nimbus vm-profile update runner --memory 32G` changes the profile, not its
+VMs, since resizing them restarts them. The VMs it no longer matches show as
+outdated, `runner*`, until you apply it to them again. A VM leaves its profile
+when you resize it yourself, and a profile VMs use cannot be deleted.
 
 ## Making a VM host an ordinary node again
 
