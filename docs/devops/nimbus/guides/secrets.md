@@ -12,7 +12,7 @@ Both work the same way. The difference is whether you can read the value back:
 
 | | Secret | Config |
 |---|---|---|
-| Stored | encrypted with the Nimbus CA key | as is |
+| Stored | encrypted with the control plane's secrets key (AES-256-GCM) | as is |
 | `describe`, the API, the UI | never return the value | return the value (the UI opens it for editing) |
 | On a swarm | Docker secret, mounted at `/run/secrets/<name>` (in memory) | Docker config, mounted at `/<name>` |
 | On a cluster | `Secret` with one key, `<name>` | `ConfigMap` with one key, `<name>` |

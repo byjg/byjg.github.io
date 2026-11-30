@@ -22,13 +22,14 @@ The API server listens on `:8443` with TLS. Authenticated endpoints require eith
 
 ## Internal (mTLS only)
 
-Used by agents. Requires mutual TLS with a valid client certificate.
+Used by agents. Requires mutual TLS with a valid client certificate. All but `/v1/internal/wireguard` answer only a caller in the WireGuard subnet or on the control plane's host (`403` otherwise); see [Agent endpoints over WireGuard only](../concepts/security.md#agent-endpoints-over-wireguard-only).
 
 | Method  | Path                                 | Description        |
 |---------|--------------------------------------|--------------------|
 | `POST`  | `/v1/internal/heartbeat`             | Agent heartbeat    |
 | `GET`   | `/v1/internal/tasks/{nodeId}`        | Poll pending tasks |
 | `POST`  | `/v1/internal/tasks/{taskId}/result` | Report task result |
+| `GET`   | `/v1/internal/wireguard`             | The calling node's own WireGuard config and the API URL over WireGuard, from any address: how an agent repairs a tunnel that is down |
 
 ## Nodes
 
@@ -46,6 +47,7 @@ Used by agents. Requires mutual TLS with a valid client certificate.
 | `POST`   | `/v1/nodes/{id}/ip`             | Change IP and/or pinned interface (`{"ip_address", "interface", "regenerate_cert"}`) |
 | `POST`   | `/v1/nodes/{id}/drain`          | Cordon a node and have its orchestrators move the workloads off           |
 | `POST`   | `/v1/nodes/{id}/cordon`         | Mark a node unschedulable, leaving its workloads alone                    |
+| `POST`   | `/v1/nodes/{id}/wireguard-psk`  | `{"enabled": true\|false}`: use a preshared key on the node's WireGuard tunnels with nodes that have it enabled ([Preshared keys](../concepts/security.md#preshared-keys)). `409` with the reason when the node's agent cannot, or the node is not ready |
 | `POST`   | `/v1/nodes/{id}/uncordon`       | Put a cordoned or drained node back into service                          |
 | `POST`   | `/v1/nodes/{id}/vm-host`        | Make a node a VM host (`{"bridge"}`: a bridge on the node; empty, Nimbus creates `nimbus-br0`). `202`; `409` with the reason when the node cannot be one |
 | `DELETE` | `/v1/nodes/{id}/vm-host`        | Make a VM host an ordinary node again, removing the bridge Nimbus created (`202`) |
@@ -323,7 +325,7 @@ Manage encrypted SSH credential profiles for manifest-based node provisioning.
 | `GET`    | `/v1/ssh-profiles/{id}` | Get profile        |
 | `DELETE` | `/v1/ssh-profiles/{id}` | Delete profile     |
 
-Sensitive fields (private key, password) are encrypted with the CA key and never returned in API responses. List and get responses include `has_key` and `has_password` booleans.
+Sensitive fields (private key, password) are encrypted with the control plane's secrets key (AES-256-GCM, see [Secrets at rest](../concepts/security.md#secrets-at-rest)) and never returned in API responses. List and get responses include `has_key` and `has_password` booleans.
 
 ## Tags
 

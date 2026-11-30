@@ -27,9 +27,24 @@ Certificate revocation is supported via `nimbus node delete`, which revokes the 
 
 ## SSH (Control Plane → Node)
 
-Every SSH connection to a node, for `nimbus node add`, `nimbus node agent update --ssh` and manifest applies, is opened by the control plane, never by the CLI. SSH profiles keep their private keys and passwords encrypted with the control plane's CA key; a key passed with `--key` is read on your machine and sent to the control plane over the authenticated API.
+Every SSH connection to a node, for `nimbus node add`, `nimbus node agent update --ssh` and manifest applies, is opened by the control plane, never by the CLI. SSH profiles keep their private keys and passwords encrypted with the control plane's secrets key (see [Secrets at rest](#secrets-at-rest)); a key passed with `--key` is read on your machine and sent to the control plane over the authenticated API.
 
 Files for the node are copied into a private staging directory created with `mktemp` on the node, then installed with `install -o root -g root`, so the agent binary and its certificate are owned by root whatever the SSH user. A non-root SSH user must have passwordless `sudo`, which is checked before anything is copied. Connection attempts time out after 15 seconds.
+
+## Secrets at rest
+
+The control plane encrypts every secret it keeps in its database with AES-256-GCM, under a 32-byte key in `{DataDir}/secrets.key` (permissions: 0600), beside `ca.key`:
+
+- SSH profile private keys and passwords
+- VM profile cloud-init
+- swarm and cluster secrets (configs are stored as they are)
+- the WireGuard private key of every node, and of every join token, with the token itself
+
+The key is created the first time it is needed. A copy of the database alone reveals none of these values, so **back up `secrets.key` with the database**: without it, nothing above can be read back, and every node would need a new WireGuard key.
+
+Symmetric encryption is used because the control plane is the only one that ever encrypts or decrypts these values. It also holds up against a future quantum computer, which would break the RSA, elliptic-curve and X25519 keys a public-key scheme relies on.
+
+Before v0.12.0, these secrets were encrypted with RSA using the CA key, and kept WireGuard private keys as plain text. On start, `nimbus-api` re-encrypts whatever is still in the old form and logs `Sealed N stored secrets with secrets.key`. A value it cannot read is left as it was and logged as a warning; every other value is still upgraded.
 
 ## HMAC Authentication (CLI ↔ API)
 
@@ -63,11 +78,33 @@ JWT tokens are short-lived (1 hour) and include the user ID, username, and admin
 All inter-node traffic is encrypted via a full-mesh WireGuard VPN:
 
 - The API server allocates overlay IPs from a configurable subnet (default: `10.106.103.0/24`)
-- Each node generates a Curve25519 key pair during registration
+- The control plane generates each node's Curve25519 key pair when the node is added, and keeps it sealed (see [Secrets at rest](#secrets-at-rest))
 - Peer configurations are distributed to all nodes automatically
 - Docker Swarm gossip, K3s API, NFS mounts, and S3 traffic all route through the encrypted overlay
 
 Public IPs are only used for WireGuard UDP endpoints, external DNS responses, and Cloudflare records. See [Networking](networking) for the complete IP interaction map.
+
+### Agent endpoints over WireGuard only
+
+The agent endpoints (`/v1/internal/heartbeat` and `/v1/internal/tasks/...`) answer only a caller inside the WireGuard subnet, or the control plane's own host. A node's client certificate is required too, so a certificate copied off a node cannot be used from anywhere else.
+
+The one exception is `GET /v1/internal/wireguard`, which returns the calling node's own WireGuard config and nothing else. A node whose tunnel to the control plane is down cannot fetch tasks, so after about 30 seconds of failed heartbeats (three in a row, at most once a minute) its agent fetches this at the control plane's node address and repairs the tunnel itself: it rewrites `wg-nimbus.conf` when it differs, brings the interface up when it is missing, and moves back to the API address over WireGuard. The control plane sends that node address in every heartbeat response, and the agent keeps it as `recovery_url` in `agent.yaml`; before it has one, it tries its own `api_url`, which moves an agent still on an address outside WireGuard onto the tunnel.
+
+When upgrading from a version before v0.12.0, the rule applies as soon as `nimbus-api` is upgraded. Agents that joined with a token, and the control plane's own, already use the WireGuard address. Then update the agents (`nimbus node agent update --all`): only the new ones can repair a tunnel, or be given preshared keys. An older agent on another address is refused and needs `nimbus node agent update NODE --ssh`.
+
+### Preshared keys
+
+WireGuard's handshake is an X25519 key exchange, which a future quantum computer could break, decrypting traffic recorded today. A preshared key, mixed into the handshake, keeps that traffic secret anyway. Nimbus derives one for each pair of nodes from `secrets.key` (HKDF-SHA256), so none is stored, and a tunnel uses one when both of its nodes have it enabled:
+
+```bash
+nimbus node wireguard-psk enable control-plane   # first: alone, it changes nothing
+nimbus node wireguard-psk enable node-1           # its tunnel to control-plane gets a key
+nimbus node wireguard-psk enable node-2           # its tunnels to both get one
+```
+
+In the dashboard, select nodes on the **Nodes** page and use **Enable PSK** or **Disable PSK**; a node with a key shows a `psk` badge. Enable one node, or a few, at a time. A node can be enabled only when it is `ready` and its agent can use a key and repair its tunnel, so update agents first (`nimbus node agent update NODE`). Each step queues the new config on the node and on every peer at once; the end that changes first loses that tunnel until the other catches up, usually within seconds, and an agent cut off from the control plane repairs it as above. `nimbus node wireguard-psk disable NODE` takes a node back, ready or not.
+
+Once the control plane has it enabled, a node that joins is enabled too, on its first heartbeat, when its agent shows it can use a key: its first WireGuard config already has them. A node whose agent cannot is left without, with a node event saying so; update its agent, then enable it. A cluster whose control plane is not enabled is left as it is, and nodes with and without a key work side by side: a tunnel only uses one when both ends have it. Until its first heartbeat, a joining node's tunnel to the control plane has no key.
 
 ## TLS (External Access)
 

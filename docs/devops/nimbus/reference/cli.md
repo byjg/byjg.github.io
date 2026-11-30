@@ -68,6 +68,8 @@ Show client and server versions.
 | `uncordon`       | Put a drained node back into service | `[id]`                                                                                  |
 | `vm-host enable` | Make a node a VM host: install QEMU and set up the bridge its VMs use ([VMs](../guides/vms)) | `NODE`, `--bridge` |
 | `vm-host disable` | Make a VM host an ordinary node again, removing the bridge Nimbus created | `NODE`                                          |
+| `wireguard-psk enable` | Use a preshared key on the node's WireGuard tunnels with nodes that have it enabled ([Preshared keys](../concepts/security.md#preshared-keys)) | `NODE` |
+| `wireguard-psk disable` | Stop using preshared keys on the node's tunnels | `NODE` |
 | `delete`         | Delete a node                 | `[id]`                                                                                                         |
 | `set-ip`         | Change a node's IP / pinned interface | `[node-id]`, `--ip`, `--interface`, `--regenerate-cert`                                                |
 | `gpu-overcommit` | Set GPU overcommit factor     | `[node-id]` `[factor]` (1, 2, 4, or 8)                                                                         |
