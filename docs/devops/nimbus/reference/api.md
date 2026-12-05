@@ -22,13 +22,14 @@ The API server listens on `:8443` with TLS. Authenticated endpoints require eith
 
 ## Internal (mTLS only)
 
-Used by agents. Requires mutual TLS with a valid client certificate.
+Used by agents. Requires mutual TLS with a valid client certificate. All but `/v1/internal/wireguard` answer only a caller in the WireGuard subnet or on the control plane's host (`403` otherwise); see [Agent endpoints over WireGuard only](../concepts/security.md#agent-endpoints-over-wireguard-only).
 
 | Method  | Path                                 | Description        |
 |---------|--------------------------------------|--------------------|
 | `POST`  | `/v1/internal/heartbeat`             | Agent heartbeat    |
 | `GET`   | `/v1/internal/tasks/{nodeId}`        | Poll pending tasks |
 | `POST`  | `/v1/internal/tasks/{taskId}/result` | Report task result |
+| `GET`   | `/v1/internal/wireguard`             | The calling node's own WireGuard config and the API URL over WireGuard, from any address: how an agent repairs a tunnel that is down |
 
 ## Nodes
 
@@ -46,6 +47,7 @@ Used by agents. Requires mutual TLS with a valid client certificate.
 | `POST`   | `/v1/nodes/{id}/ip`             | Change IP and/or pinned interface (`{"ip_address", "interface", "regenerate_cert"}`) |
 | `POST`   | `/v1/nodes/{id}/drain`          | Cordon a node and have its orchestrators move the workloads off           |
 | `POST`   | `/v1/nodes/{id}/cordon`         | Mark a node unschedulable, leaving its workloads alone                    |
+| `POST`   | `/v1/nodes/{id}/wireguard-psk`  | `{"enabled": true\|false}`: use a preshared key on the node's WireGuard tunnels with nodes that have it enabled ([Preshared keys](../concepts/security.md#preshared-keys)). `409` with the reason when the node's agent cannot, or the node is not ready |
 | `POST`   | `/v1/nodes/{id}/uncordon`       | Put a cordoned or drained node back into service                          |
 | `POST`   | `/v1/nodes/{id}/vm-host`        | Make a node a VM host (`{"bridge"}`: a bridge on the node; empty, Nimbus creates `nimbus-br0`). `202`; `409` with the reason when the node cannot be one |
 | `DELETE` | `/v1/nodes/{id}/vm-host`        | Make a VM host an ordinary node again, removing the bridge Nimbus created (`202`) |
@@ -179,16 +181,21 @@ VMs on VM hosts ([VMs](../guides/vms)). `{id}` is a VM's ID or name.
 | Method   | Path                          | Description |
 |----------|-------------------------------|-------------|
 | `GET`    | `/v1/vms`                     | List VMs |
-| `POST`   | `/v1/vms`                     | Create a VM (`{"name", "node_id", "image", "size"` or `"cpu"` (millicores, whole vCPUs) and `"memory"` (bytes), `"disk"` (bytes, default 20 GiB), `"ssh_keys": [...]`, `"ssh_profiles": [...]` (profile names; their public keys are added), `"cloud_init"` (`#cloud-config` or `#!` script, up to 64 KiB, merged with Nimbus's; not kept after the node has it)}); `202`. `400`/`409` with the reason when it cannot be created |
+| `POST`   | `/v1/vms`                     | Create a VM (`{"name", "node_id", "image", "size"` or `"cpu"` (millicores, whole vCPUs) and `"memory"` (bytes), `"disk"` (bytes, default 20 GiB), `"ssh_keys": [...]`, `"ssh_profiles": [...]` (profile names; their public keys are added), `"cloud_init"` (`#cloud-config` or `#!` script, up to 64 KiB, merged with Nimbus's; not kept after the node has it), `"profile"` (a VM profile giving the image, size, disk, keys and cloud-init: `"image"`, `"size"`, `"cpu"`, `"memory"` and `"disk"` are refused with it, keys add to the profile's and `"cloud_init"` replaces its)}); `202`. `400`/`409` with the reason when it cannot be created |
 | `GET`    | `/v1/vms/images`              | The images a VM takes by name, with their URL per architecture |
 | `GET`    | `/v1/vms/{id}`                | Get a VM |
 | `DELETE` | `/v1/vms/{id}`                | Delete a VM and its disk (`202`) |
 | `POST`   | `/v1/vms/{id}/start`          | Start a stopped VM (`202`) |
 | `POST`   | `/v1/vms/{id}/stop`           | Shut a VM down: power button, forced after 60 s (`202`) |
 | `POST`   | `/v1/vms/{id}/restart`        | Stop and start a VM (`202`) |
-| `POST`   | `/v1/vms/{id}/resize`         | Resize a running or stopped VM (`{"size"` or `"cpu"`/`"memory"`, `"disk"}`; a limit not given stays, the disk can only grow); `202`. A running VM restarts. `400`/`409` with the reason |
+| `POST`   | `/v1/vms/{id}/resize`         | Resize a running or stopped VM (`{"size"` or `"cpu"`/`"memory"`, `"disk"}`; a limit not given stays, the disk can only grow); `202`. A running VM restarts, and the VM leaves its profile. `400`/`409` with the reason |
+| `POST`   | `/v1/vms/{id}/profile`        | Apply a VM profile (`{"profile"}`): the VM gets its vCPUs, memory and disk (only growing) as on resize, `202`, and is linked to it once done; `200` when it already has them, only linking it |
 | `POST`   | `/v1/vms/{id}/logs`           | Queue reading the serial console (`?lines=N`, default 100); returns a task ID |
 | `GET`    | `/v1/vms/{id}/logs/{taskId}`  | Poll the console read |
+
+A VM has `profile`, the VM profile it was created with or last had applied, and
+`profile_outdated` when the profile was edited since and applying it again would
+change the VM.
 
 A running VM has `usage` (`{"cpu"` millicores, averaged since the previous
 heartbeat, `"memory"` bytes QEMU holds, `"disk"` bytes written over its image`}`),
@@ -196,6 +203,22 @@ absent while it is not running and until its host has measured it twice. A VM
 host's node has `vm_capacity` (`{"vms", "cpu", "cpu_given"` millicores,
 `"memory", "memory_given"` bytes, `"disk_given", "disk_free"` bytes`}`): what its
 VMs, stopped ones included, were given and what they can have.
+
+## VM profiles
+
+What a VM is created with, by name ([VM profiles](../guides/vms.md#vm-profiles)).
+`{id}` is a profile's ID or name.
+
+| Method   | Path                      | Description |
+|----------|---------------------------|-------------|
+| `GET`    | `/v1/vm-profiles`         | List VM profiles |
+| `POST`   | `/v1/vm-profiles`         | Create a VM profile (`{"name", "image", "size"` or `"cpu"`/`"memory"`, `"disk"`, `"ssh_keys"`, `"ssh_profiles"`, `"cloud_init"}`, checked as for a VM); `201` |
+| `GET`    | `/v1/vm-profiles/{id}`    | Get a VM profile |
+| `PUT`    | `/v1/vm-profiles/{id}`    | Replace what a profile gives (the fields of create but `"name"`; `"cloud_init"` left out keeps it, `""` removes it). Its VMs are not touched |
+| `DELETE` | `/v1/vm-profiles/{id}`    | Delete a profile; `409` while VMs use it |
+
+A profile has `"vms"`, the names of the VMs linked to it, and `"has_cloud_init"`:
+its cloud-init is stored encrypted and never returned.
 
 ## Kubernetes (K3s)
 
@@ -302,7 +325,7 @@ Manage encrypted SSH credential profiles for manifest-based node provisioning.
 | `GET`    | `/v1/ssh-profiles/{id}` | Get profile        |
 | `DELETE` | `/v1/ssh-profiles/{id}` | Delete profile     |
 
-Sensitive fields (private key, password) are encrypted with the CA key and never returned in API responses. List and get responses include `has_key` and `has_password` booleans.
+Sensitive fields (private key, password) are encrypted with the control plane's secrets key (AES-256-GCM, see [Secrets at rest](../concepts/security.md#secrets-at-rest)) and never returned in API responses. List and get responses include `has_key` and `has_password` booleans.
 
 ## Tags
 

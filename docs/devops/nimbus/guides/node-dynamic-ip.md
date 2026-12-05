@@ -122,6 +122,8 @@ but until then the browser will warn about the CP's new address.
 > root of trust for every node certificate it has issued; replacing it locks
 > every agent out of the mesh. `--regenerate-cert` — and a service restart —
 > reissue only `server.crt`/`gui.crt` and their keys, leaving the CA untouched.
+> Never delete `secrets.key` either: it encrypts the secrets in the database
+> (see [Secrets at rest](../concepts/security.md#secrets-at-rest)).
 
 **Fix — after workers have already lost connectivity (tunnel down):**
 
