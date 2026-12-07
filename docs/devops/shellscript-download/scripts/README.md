@@ -38,4 +38,5 @@ Run any of them with `load.sh <script>`.
 | [qemu](qemu) | Download QEMU and manage local virtual machines (start, list, stop, remove) |
 | [remove](remove) | Remove installed tools from shellscript.download |
 | [ssh-agent](ssh-agent) | Configure ssh-agent startup and SSH key loading in your shell |
+| [ssh-server](ssh-server) | Install the OpenSSH server, authorize your keys and turn off password login |
 | [yq](yq) | Download and install yq, the command-line YAML processor |
