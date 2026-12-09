@@ -33,13 +33,23 @@
     "baseline-browser-mapping": "^2.9.19"
   },
   "overridesReason": {
-    "serialize-javascript": "Docusaurus pins copy-webpack-plugin ^11 and css-minimizer-webpack-plugin ^5, which require serialize-javascript ^6 (RCE via RegExp.flags, no fix below 7.0.5). copy-webpack-plugin@14 and css-minimizer-webpack-plugin@8 already require ^7.0.3 upstream. REMOVE this override once Docusaurus bumps either plugin.",
-    "sockjs.uuid": "Docusaurus pins webpack-dev-server ^5, whose sockjs dependency requires the deprecated uuid ^8. webpack-dev-server@6 drops sockjs entirely. REMOVE this override once Docusaurus moves to webpack-dev-server 6."
+    "serialize-javascript": "Docusaurus pins copy-webpack-plugin ^11 and css-minimizer-webpack-plugin ^5, which require serialize-javascript ^6 (RCE via RegExp.flags, no fix below 7.0.5; a further advisory is fixed in 7.1.3). copy-webpack-plugin@14 and css-minimizer-webpack-plugin@8 already require ^7.0.3 upstream. REMOVE this override once Docusaurus bumps either plugin.",
+    "sockjs.uuid": "Docusaurus pins webpack-dev-server ^5, whose sockjs dependency requires the deprecated uuid ^8. webpack-dev-server@6 drops sockjs entirely. REMOVE this override once Docusaurus moves to webpack-dev-server 6.",
+    "tinypool": "@docusaurus/core@3.10.2 requires tinypool ^1.0.2 (used for the SSG worker-thread pool); the critical advisories are fixed only in 2.1.2. Verified: build renders all pages through the 2.x pool. REMOVE this override once Docusaurus requires tinypool ^2.1.2.",
+    "websocket-driver": "Docusaurus pins webpack-dev-server ^5, whose sockjs dependency requires websocket-driver ^0.7.4; the advisories are fixed only in 0.8.3. Dev server only (npm start). REMOVE this override once Docusaurus moves to webpack-dev-server 6 (which drops sockjs).",
+    "launch-editor": "webpack-dev-server@5.2.6 requires launch-editor ^2.14.1; the advisories are fixed in 2.14.2. Dev server only (npm start). REMOVE this override once webpack-dev-server requires ^2.14.2.",
+    "express.qs": "webpack-dev-server ^5 uses express 4, which pins qs ~6.15.1; the advisories are fixed in 6.16.1. Dev server only (npm start). REMOVE this override once Docusaurus moves to webpack-dev-server 6 or express raises its qs range."
   },
   "overrides": {
-    "serialize-javascript": "^7.0.7",
+    "serialize-javascript": "^7.1.3",
     "sockjs": {
       "uuid": "^11.1.1"
+    },
+    "tinypool": "^2.1.2",
+    "websocket-driver": "^0.8.3",
+    "launch-editor": "^2.14.2",
+    "express": {
+      "qs": "^6.16.1"
     }
   },
   "browserslist": {
