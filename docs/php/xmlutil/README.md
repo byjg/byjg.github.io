@@ -53,7 +53,7 @@ PHP's built-in XML functionality while maintaining a clean and easy-to-use inter
 
 - **Simple XML Creation API** - Create and manipulate XML documents programmatically with an intuitive API
 - **XPath Querying** - Easily query and navigate XML documents using XPath expressions
-- **PHP Model ↔ XML Conversion** - Seamlessly convert between PHP objects and XML representations
+- **PHP Model to XML Conversion** - Convert PHP objects and arrays to XML
 - **Attribute-Based Mapping** - Use PHP attributes to control XML serialization behavior
 - **Namespace Support** - Full support for XML namespaces in all operations
 - **Document Cleaning** - Selectively remove specific tags from XML documents
@@ -99,7 +99,7 @@ The library is fully documented with detailed guides and examples for each featu
 - [Creating XML Documents](using-api): Learn how to create and manipulate XML documents using the API
 - [Working with Namespaces](namespaces): Guide to handling XML namespaces properly
 - [Querying with XPath](query-document): How to use XPath expressions to query XML documents
-- [PHP Models to XML](convert-model-xml): Converting PHP objects to XML and vice versa
+- [PHP Models to XML](convert-model-xml): Converting PHP objects to XML
 - [Attribute-Based Mapping](convert-model-xml-withattributes): Using PHP attributes to control XML serialization
 - [Cleaning Documents](clean-document): Removing specific tags from XML documents
 - [File Operations](file-handling): Loading and saving XML from/to files
