@@ -109,9 +109,18 @@ volumes:
     node: web1
     folder: /srv/nimbus/pg
     local: true                # Not exported: workloads using it run on web1
+  media:
+    node: web1
+    folder: /srv/nimbus/media
+    public_access: ro          # Also export to these networks (ro or rw), root-squashed
+    public_clients:
+      - 203.0.113.0/24
+      - 198.51.100.7
 ```
 
 Volumes are immutable after creation — changing the `node`, `folder` or `local` of an existing volume will produce an error to prevent accidental data loss. See [Local volumes](../volumes.md#local-volumes).
+
+`public_access` and `public_clients` are the exception: changing them on an existing volume re-exports it, and `apply` waits for the node to take the new export. Removing them takes the public export away. See [Public access](../volumes.md#public-access).
 
 ### `swarms`
 

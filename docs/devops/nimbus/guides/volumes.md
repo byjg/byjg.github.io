@@ -60,6 +60,36 @@ Whatever uses a local volume runs on its node, and Nimbus places it there:
 
 What cannot hold is refused before anything is created: the volume's node must belong to the swarm or cluster, and a workload cannot use local volumes of two different nodes.
 
+## Public access
+
+An NFS volume is exported to the WireGuard overlay only, so only Nimbus nodes can mount it. To let other machines mount it too — a workstation, a backup server, a host outside the cluster — give it public access: `ro` or `rw` for a list of networks.
+
+```bash
+# At creation
+nimbus volume create --name media --node NODE_ID --folder /exports/media \
+  --public-access ro --public-clients 203.0.113.0/24,198.51.100.7
+
+# Later: change it, or take it away
+nimbus volume update VOL_ID --public-access rw --public-clients 203.0.113.0/24
+nimbus volume update VOL_ID --public-access none
+```
+
+The clients are CIDRs or single addresses; an address becomes a one-host CIDR (`198.51.100.7/32`). A list covering every address (`0.0.0.0/0`, `::/0`) is refused. An update replaces the clients rather than adding to them. The web UI has the same under **Volumes → Public access**, for one selected NFS volume.
+
+The volume's line in `/etc/exports` keeps the overlay as it was and adds the public clients beside it:
+
+```
+/exports/media 10.106.103.0/24(rw,sync,no_subtree_check,no_root_squash) 203.0.113.0/24(ro,sync,no_subtree_check,root_squash)
+```
+
+Things to know before opening a volume up:
+
+- **Public clients are always root-squashed.** NFS trusts the UID a client says it has, and these are machines Nimbus does not manage, so root on them becomes `nobody` on the volume. The overlay keeps `no_root_squash`, which containers running as root rely on.
+- **The traffic is not encrypted.** Outside the overlay, NFS goes over the network in the clear. Prefer networks you control (a VPN, a private network between hosts).
+- **Nimbus does not open the firewall.** The provider's firewall, or the node's own, must let `2049/tcp` in from the clients.
+- **The volume stays active during an update.** The overlay's access does not change, so containers and claims already using the volume are not disturbed. If the node cannot apply the new export, the volume is marked `error` until it is updated again.
+- A local volume is not exported, so it cannot have public access.
+
 ## How volumes are mounted
 
 A volume is one NFS export on one node. What that turns into depends on the backend, and the two differ in a way worth knowing: on a swarm it is ready everywhere as soon as it exists, while on Kubernetes nothing exists until you attach it.

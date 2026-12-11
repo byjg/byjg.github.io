@@ -107,10 +107,13 @@ The K3s TLS certificate includes both the overlay IP and the kubeconfig endpoint
 
 NFS traffic between nodes uses the **WireGuard overlay**, so volume data is encrypted in transit.
 
+The exception is a volume given [public access](../guides/volumes.md#public-access): it is also exported to the CIDRs listed, over the node's public interface, unencrypted and root-squashed. Nimbus does not open `2049/tcp` for them; the firewall in front of the node must.
+
 | Where | IP Used | Who Connects | Notes |
 |---|---|---|---|
 | NFS server IP stored in DB | **OVERLAY** | Other nodes mounting NFS | Stored as `vol.ServerIP` |
 | NFS mount in `create_service` | **OVERLAY** | Docker containers (cross-node) | `addr=overlay,rw,nolock,soft` |
+| Public clients (opt-in) | **PUBLIC** | Machines in the volume's `public_clients` | `ro`/`rw`, `root_squash`, not encrypted |
 
 ## S3 (RustFS)
 

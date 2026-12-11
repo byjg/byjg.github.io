@@ -207,7 +207,8 @@ where it goes is a flag.
 
 | Subcommand  | Description                                   | Key Flags                                                                     |
 |-------------|-----------------------------------------------|-------------------------------------------------------------------------------|
-| `create`    | Create a volume (NFS, or local with `--local`) | `--name` (required), `--node` (required), `--folder` (required), `--local`    |
+| `create`    | Create a volume (NFS, or local with `--local`) | `--name` (required), `--node` (required), `--folder` (required), `--local`, `--public-access`, `--public-clients` |
+| `update`    | Change an NFS volume's public access          | `[volume-id]`, `--public-access` (required: `ro`, `rw` or `none`), `--public-clients` |
 | `list`      | List volumes, or what a target has            | `--cluster`, `--container`                                                     |
 | `attach`    | Attach to a container or a Kubernetes cluster | `[volume-id]`, `--container` **or** `--cluster` (required), `--path`, `--size` |
 | `detach`    | Detach from a container or a cluster          | `[volume-id]`, `--container` **or** `--cluster` (required)                     |
@@ -216,6 +217,8 @@ where it goes is a flag.
 `attach` takes exactly one target. `--path` is the mount path inside a container and applies only to `--container`; `--size` is the claim size and applies only to `--cluster`, where it defaults to `10Gi` — a claim has to carry a figure, and NFS ignores it.
 
 There is no `--swarm`, for either verb. A volume is created as a Docker volume on **every** swarm node when it is created, so a Compose stack can reference `nfs-<volume>` as `external` with nothing to attach first. Kubernetes is the exception: the claim is per-cluster and exists only once attached. See [Volumes](../guides/volumes).
+
+`--public-access ro|rw` also exports an NFS volume to `--public-clients` (comma-separated CIDRs or addresses), root-squashed; `none` takes it away. `update` replaces the clients and waits for the node to apply the export. See [Public access](../guides/volumes.md#public-access).
 
 `list` with no flags shows every volume. `--cluster` shows what is attached to a cluster and the claim each provides; `--container` shows what is mounted in a container and where. Detaching from a cluster waits for the cluster's answer and reports it: Kubernetes will not complete the deletion while a pod still mounts the claim.
 

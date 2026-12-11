@@ -80,7 +80,7 @@ All inter-node traffic is encrypted via a full-mesh WireGuard VPN:
 - The API server allocates overlay IPs from a configurable subnet (default: `10.106.103.0/24`)
 - The control plane generates each node's Curve25519 key pair when the node is added, and keeps it sealed (see [Secrets at rest](#secrets-at-rest))
 - Peer configurations are distributed to all nodes automatically
-- Docker Swarm gossip, K3s API, NFS mounts, and S3 traffic all route through the encrypted overlay
+- Docker Swarm gossip, K3s API, NFS mounts, and S3 traffic all route through the encrypted overlay. A volume given [public access](../guides/volumes.md#public-access) is the opt-in exception: it is also exported, unencrypted and root-squashed, to the CIDRs it lists
 
 Public IPs are only used for WireGuard UDP endpoints, external DNS responses, and Cloudflare records. See [Networking](networking) for the complete IP interaction map.
 
