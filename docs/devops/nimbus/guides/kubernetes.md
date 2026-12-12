@@ -117,12 +117,12 @@ The web UI has the same on the cluster's detail page, under **Load Balancer**. R
 
 ### HTTPS with your own certificates
 
-A certificate registered with `nimbus certificate create` is served by the load balancer of every cluster through the Ingresses that name it. The certificate is created as the `kubernetes.io/tls` Secret `nimbus-cert-<domain>` (a wildcard's `*` written `wildcard`) in the namespaces given with `--namespace`, `default` when none is, like `nimbus secret` and `nimbus config`. A namespace that does not exist on a cluster is skipped, not created; it gets the Secret at the next sync, which follows every `nimbus service deploy` on that cluster and every certificate change. `nimbus certificate list` shows the Secret name.
+A certificate registered with `nimbus certificate create` is served, through the Ingresses that name it, by the load balancer of each cluster it names with `--cluster` (changed later with `nimbus certificate update <id> --cluster ...`); no other cluster gets it or its private key. Naming a cluster needs `use` on it. The certificate is created as the `kubernetes.io/tls` Secret `nimbus-cert-<domain>` (a wildcard's `*` written `wildcard`) in the namespaces given with `--namespace`, `default` when none is, like `nimbus secret` and `nimbus config`. A namespace that does not exist on a cluster is skipped, not created; it gets the Secret at the next sync, which follows every `nimbus service deploy` on that cluster and every certificate change. `nimbus certificate list` shows the Secret name.
 
 ```bash
 nimbus certificate create --domain chat.example.lan \
   --cert chat.example.lan.crt --key chat.example.lan.key \
-  --namespace default --namespace apps
+  --cluster prod --namespace default --namespace apps
 ```
 
 An Ingress uses it by naming the Secret in `spec.tls`, for the same host; EasyHAProxy then serves that host on 443 with it:

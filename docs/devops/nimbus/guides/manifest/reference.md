@@ -153,7 +153,7 @@ s3:
 
 ### `certificates`
 
-TLS certificates, by alias, as with `nimbus certificate create`. The load balancers serve them: on a swarm for any service routed to the domain, on a cluster as the TLS Secret `nimbus-cert-<domain>` in each namespace listed that exists. See HTTPS with your own certificates for a [swarm](../swarms-and-load-balancing.md#https-with-your-own-certificates) and a [cluster](../kubernetes.md#https-with-your-own-certificates).
+TLS certificates, by alias, as with `nimbus certificate create`. The load balancers of the swarms and clusters listed serve them, and no other: on a swarm for any service routed to the domain, on a cluster as the TLS Secret `nimbus-cert-<domain>` in each namespace listed that exists. See HTTPS with your own certificates for a [swarm](../swarms-and-load-balancing.md#https-with-your-own-certificates) and a [cluster](../kubernetes.md#https-with-your-own-certificates).
 
 ```yaml
 certificates:
@@ -163,9 +163,11 @@ certificates:
     key: ./chat.example.lan.key    # Path to the private key PEM
     # ca: ./ca.pem                 # Optional CA certificate PEM
     # namespaces: [default, apps]  # Namespaces on the clusters (default: default)
+    # swarms: [web]                # Swarm aliases whose load balancers serve it
+    # kubernetes: [dev-k8s]        # Cluster aliases whose load balancers serve it
 ```
 
-A domain already registered is reused as it is: changing `namespaces` later needs the certificate deleted and applied again.
+A certificate that lists no swarm or cluster is served by no load balancer. The swarms and clusters are added once they exist; a certificate already registered keeps where else it was served. A domain already registered is otherwise reused as it is: changing `namespaces` later needs the certificate deleted and applied again.
 
 ### `kubernetes`
 

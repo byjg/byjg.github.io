@@ -389,16 +389,19 @@ Manage TLS certificates for SNI-based multi-domain serving. Certificates are sto
 database and served immediately — no restart required. The default WireGuard IP cert
 (`10.106.103.1`) is built-in and cannot be deleted.
 
-The load balancers serve them too: on a swarm, on 443 for the services routed to their
-domains; on a cluster, as the TLS Secret `nimbus-cert-<domain>` in each `--namespace` that
-exists, for an Ingress to name in `spec.tls`. See HTTPS with your own certificates for a
+The load balancers of the swarms (`--swarm`) and clusters (`--cluster`) a certificate names
+serve it too; no other load balancer gets it or its key, and one that names none is served by
+none. On a swarm, on 443 for the services routed to their domains; on a cluster, as the TLS
+Secret `nimbus-cert-<domain>` in each `--namespace` that exists, for an Ingress to name in
+`spec.tls`. Naming a swarm or cluster needs `use` on it. See HTTPS with your own certificates for a
 [swarm](../guides/swarms-and-load-balancing.md#https-with-your-own-certificates) and a
 [cluster](../guides/kubernetes.md#https-with-your-own-certificates).
 
 | Subcommand | Description              | Key Flags                                                      |
 |------------|--------------------------|----------------------------------------------------------------|
-| `list`     | List certificates, with their namespaces and Secret name |                                |
-| `create`   | Create a TLS certificate | `--domain` (required), `--cert` (required), `--key` (required), `--ca`, `--namespace` (repeatable, default `default`) |
+| `list`     | List certificates, with the load balancers serving them, their namespaces and Secret name |   |
+| `create`   | Create a TLS certificate | `--domain` (required), `--cert` (required), `--key` (required), `--ca`, `--namespace` (repeatable, default `default`), `--swarm`, `--cluster` (repeatable, ID or name) |
+| `update`   | Change the swarms and clusters serving it | `[id]`, `--swarm`, `--cluster` (each given replaces its list; `""` empties it) |
 | `delete`   | Delete a certificate     | `[id]`                                                         |
 
 ```bash
@@ -414,6 +417,9 @@ nimbus certificate create \
   --cert /path/to/cert.pem \
   --key  /path/to/key.pem \
   --ca   /path/to/ca.pem
+
+# Serve it on the load balancers of swarm web and cluster prod
+nimbus certificate update cert-a1b2c3d4 --swarm web --cluster prod
 
 # List all certificates
 nimbus certificate list
@@ -494,6 +500,8 @@ Upgrading needs an agent that knows the `upgrade_lb` task: update the swarm mana
 
 `login` and `get-token` act on whoever runs the command rather than on a resource, so they stay at the top. Everything else is grouped by the thing it manages.
 
+Managing users, groups, scopes and clients needs an administrator. A user can manage their own keys, password and list their own groups. See [Who can manage users](../guides/iam.md#who-can-manage-users).
+
 ### nimbus iam user
 
 | Subcommand     | Description               | Key Flags                                       |
@@ -510,7 +518,7 @@ Upgrading needs an agent that knows the `upgrade_lb` task: update the swarm mana
 |------------|-----------------------|---------------------------|
 | `create`   | Generate API key pair | `--user-id` (required)    |
 | `list`     | List a user's keys    | `--user-id` (required)    |
-| `revoke`   | Revoke an API key     | `--key-id` (required)     |
+| `revoke`   | Revoke an API key     | `--user-id` (required), `--key-id` (required) |
 
 ### nimbus iam group
 

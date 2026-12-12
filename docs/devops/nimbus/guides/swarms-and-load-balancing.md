@@ -69,14 +69,16 @@ An upgrade replaces the image and keeps EasyHAProxy on managers, which it needs 
 
 ## HTTPS with your own certificates
 
-A certificate registered with `nimbus certificate create` is also served by the load balancer of every swarm, on 443, for any service routed to its domain: a container created with `--domain`, or a Compose stack with EasyHAProxy labels.
+A certificate registered with `nimbus certificate create` is also served by the load balancer of each swarm it names with `--swarm`, on 443, for any service routed to its domain: a container created with `--domain`, or a Compose stack with EasyHAProxy labels. No other load balancer gets it or its private key, and one that names no swarm or cluster is served by none. Naming a swarm needs `use` on it.
 
 ```bash
 nimbus certificate create --domain chat.example.lan \
-  --cert chat.example.lan.crt --key chat.example.lan.key
+  --cert chat.example.lan.crt --key chat.example.lan.key --swarm web
 ```
 
-Each manager of a swarm with a load balancer gets the certificates, since EasyHAProxy may run on any of them, as files in the volume `nimbus-lb-certs`, mounted at EasyHAProxy's certificates folder. Deleting a certificate removes its file. HAProxy picks the certificate whose name matches the one the browser asks for, so a certificate covering several names (SAN) serves all of them.
+`nimbus certificate update <id> --swarm web --swarm api` changes the list later; a load balancer left out has the certificate removed.
+
+Each manager of a swarm that serves it gets the certificates, since EasyHAProxy may run on any of them, as files in the volume `nimbus-lb-certs`, mounted at EasyHAProxy's certificates folder. Deleting a certificate removes its file. HAProxy picks the certificate whose name matches the one the browser asks for, so a certificate covering several names (SAN) serves all of them.
 
 EasyHAProxy 6.5.2 and later serve a new or changed certificate within a few seconds, without a restart. An older one serves it at its next reload; `nimbus gateway lb upgrade` moves it to the newest release. Load balancers deployed before this feature get the volume with that upgrade, in the same restart.
 
@@ -149,5 +151,9 @@ whose agent is offline leaves when it comes back, so the swarm is never removed 
 in it. If a leave fails, the swarm stays in `error` with that node still listed; run the delete again once
 the node is fixed, and its leave is retried.
 Removing the last node with `nimbus swarm remove-node` deletes the swarm the same way.
+
+The swarm's manager cannot be removed while other nodes are in the swarm, with `nimbus swarm
+remove-node` or `nimbus node delete`: forced out, it would leave them with no manager. Promote another
+node with `nimbus swarm promote`, which demotes the current manager, then remove it.
 
 While a swarm is `deleting`, its name cannot be reused.

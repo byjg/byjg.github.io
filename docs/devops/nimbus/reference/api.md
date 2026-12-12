@@ -8,6 +8,8 @@ title: "API Endpoints"
 
 The API server listens on `:8443` with TLS. Authenticated endpoints require either HMAC-signed requests or a JWT bearer token.
 
+**Access.** Every endpoint below, except the public, agent and IAM ones (see their **Who** column), is an action that the caller's scopes must grant; administrators are not checked. A resource the caller cannot read answers `404`; one they can read but not act on answers `403` with the scope it needs. Lists show only what the caller can read. See [Access control](../guides/iam.md#access-control).
+
 ## Unauthenticated
 
 | Method  | Path               | Description                                         |
@@ -344,13 +346,40 @@ Sensitive fields (private key, password) are encrypted with the control plane's 
 
 ## IAM
 
-| Method   | Path                              | Description                    |
-|----------|-----------------------------------|--------------------------------|
-| `POST`   | `/v1/iam/users`                   | Create user                    |
-| `POST`   | `/v1/iam/users/{id}/keys`         | Generate API key pair          |
-| `DELETE` | `/v1/iam/users/{id}/keys/{keyId}` | Delete API key                 |
-| `POST`   | `/v1/iam/token`                   | Get token (HMAC-authenticated) |
-| `POST`   | `/v1/iam/users/{id}/password`     | Set password                   |
+**Who** is `admin` (an administrator), `self or admin` (the user in `{id}`, or an administrator) or `any` (any authenticated user). A refused call answers `403`.
+
+| Method   | Path                                             | Description                         | Who           |
+|----------|--------------------------------------------------|-------------------------------------|---------------|
+| `GET`    | `/v1/iam/users`                                  | List users                          | admin         |
+| `POST`   | `/v1/iam/users`                                  | Create user                         | admin         |
+| `PATCH`  | `/v1/iam/users/{id}`                             | Update email or name                | admin         |
+| `DELETE` | `/v1/iam/users/{id}`                             | Delete user                         | admin         |
+| `PATCH`  | `/v1/iam/users/{id}/scopes`                      | Replace a user's scopes             | admin         |
+| `GET`    | `/v1/iam/users/{id}/keys`                        | List API keys                       | self or admin |
+| `POST`   | `/v1/iam/users/{id}/keys`                        | Generate API key pair               | self or admin |
+| `DELETE` | `/v1/iam/users/{id}/keys/{keyId}`                | Delete API key (`404` if not the user's) | self or admin |
+| `GET`    | `/v1/iam/users/{id}/refresh-tokens`              | List active refresh tokens          | self or admin |
+| `DELETE` | `/v1/iam/users/{id}/refresh-tokens/{tokenId}`    | Revoke a refresh token (`404` if not the user's) | self or admin |
+| `POST`   | `/v1/iam/users/{id}/password`                    | Set password                        | self or admin |
+| `GET`    | `/v1/iam/users/{id}/groups`                      | List a user's groups                | self or admin |
+| `POST`   | `/v1/iam/users/{id}/groups`                      | Add a user to a group               | admin         |
+| `DELETE` | `/v1/iam/users/{id}/groups/{groupId}`            | Remove a user from a group          | admin         |
+| `GET`    | `/v1/iam/groups`                                 | List groups                         | admin         |
+| `POST`   | `/v1/iam/groups`                                 | Create group                        | admin         |
+| `DELETE` | `/v1/iam/groups/{id}`                            | Delete group                        | admin         |
+| `PATCH`  | `/v1/iam/groups/{id}/scopes`                     | Replace a group's scopes            | admin         |
+| `PATCH`  | `/v1/iam/groups/{id}`                            | Rename a group, change its description | admin      |
+| `GET`    | `/v1/iam/groups/{id}/members`                    | List a group's users                | admin         |
+| `GET`    | `/v1/iam/scopes`                                 | List registered (external) scopes   | admin         |
+| `GET`    | `/v1/iam/catalog`                                | Types, actions and levels of scopes | any           |
+| `POST`   | `/v1/iam/scopes`                                 | Register a scope                    | admin         |
+| `DELETE` | `/v1/iam/scopes/{scope}`                         | Unregister a scope                  | admin         |
+| `GET`    | `/v1/oidc/clients`                               | List OAuth2 clients                 | admin         |
+| `POST`   | `/v1/oidc/clients`                               | Create OAuth2 client                | admin         |
+| `DELETE` | `/v1/oidc/clients/{id}`                          | Delete OAuth2 client                | admin         |
+| `POST`   | `/v1/iam/token`                                  | Get token (HMAC-authenticated)      | any           |
+| `GET`    | `/v1/iam/me`                                     | The caller, their groups and scopes | any           |
+| `POST`   | `/v1/iam/me/can`                                 | May the caller take these actions?  | any           |
 
 ## Cleanup
 

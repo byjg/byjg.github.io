@@ -10,6 +10,22 @@ DockNimbus supports multiple users with API key and JWT authentication, IAM grou
 
 ## Users
 
+### Who can manage users
+
+Users, groups, scopes and OIDC clients are an administrator's to manage and to list. What belongs to one user is that user's or an administrator's only:
+
+| Endpoint | Who |
+|---|---|
+| Create, update, delete users; set their scopes; list all users | Administrator |
+| Create, delete, list groups and their scopes; add or remove members | Administrator |
+| Register, unregister, list scopes | Administrator |
+| Create, delete, list OIDC clients | Administrator |
+| A user's API keys, refresh tokens, groups and password | That user, or an administrator |
+
+A key or refresh token is deleted only through the user it belongs to: `DELETE /v1/iam/users/{id}/keys/{keyId}` answers `404` when the key is not that user's.
+
+Every other endpoint is checked against the caller's scopes; see [Access control](#access-control).
+
 ### Create a user
 
 ```bash
@@ -68,11 +84,17 @@ For external services (OAuth2 clients):
 external:<client-name>:<permission>
 ```
 
+**What goes into a token:** a token's `groups` claim carries only the scopes other systems read: `k8s` (K3s), `s3` (RustFS) and `external:` (OIDC clients). Nimbus itself checks every request against the scopes stored in its database, not against the token, so scopes on nodes, VMs, swarms and the rest stay out of tokens, and a change to them applies at once.
+
 **Wildcard expansion:** At token issuance time, wildcard scopes like `nimbus:k8s:*:admin` are expanded to all concrete registered cluster IDs. Kubernetes and other services only ever see exact scope strings in the token — they have no concept of wildcards.
 
-### List registered scopes
+### What scopes can be made of
 
-Scopes are automatically registered when resources are provisioned (K3s clusters, S3 instances). S3 instances take `admin`, `readwrite` and `read`; the console receives them as RustFS policies (see [S3 Storage](s3-storage.md#console-sso-via-oidc-recommended)). You can also register custom scopes manually:
+`nimbus:` scopes need no registration: any type, resource ID (or `*`) and level or action the catalog has is accepted. `GET /v1/iam/catalog` lists them: every type, its actions with their level, the swarm or cluster it lives in, and whether K3s or RustFS read its scopes. The IAM page builds scopes from it (type, then resource, then level or action). S3 instances also take `readwrite`; the console receives `admin`, `readwrite` and `read` as RustFS policies (see [S3 Storage](s3-storage.md#console-sso-via-oidc-recommended)).
+
+### Register external scopes
+
+`external:<client>:<permission>` scopes, for OIDC clients, must be registered before they are granted:
 
 ```bash
 nimbus iam scope list
@@ -80,6 +102,84 @@ nimbus iam scope list
 nimbus iam scope register --scope "external:grafana:admin" --description "Grafana admin"
 nimbus iam scope unregister "external:grafana:admin"
 ```
+
+## Access control
+
+**Everything is denied unless a scope grants it.** Each API endpoint is an *action* on a resource type: `POST /v1/nodes/{id}/reboot` is `node:reboot`, `POST /v1/services/{id}/stop` is `service:stop`. A request goes through only when one of the caller's scopes (their own or their groups') grants that action on that resource. Administrators (`is_admin`) are not checked.
+
+A scope's permission is one of:
+
+| Permission | Grants |
+|---|---|
+| an action, e.g. `reboot` | that action only (and reading the resource) |
+| `read` | reading: get, list, logs |
+| `operate` | `read`, plus day-to-day actions: start, stop, scale, deploy, drain, use… |
+| `admin` or `*` | every action of the type: create, delete, configure |
+
+```
+nimbus:node:node-1:reboot      reboot node-1, and read it
+nimbus:node:*:operate          operate every node
+nimbus:swarm:sw-1:operate      run services, containers, secrets and configs on sw-1
+nimbus:service:svc-1:stop      stop svc-1 only
+nimbus:volume:vol-1:use        mount vol-1 in what you create
+nimbus:vm:*:create             create VMs
+```
+
+**What comes with a grant.** An action needs no other grant for what it does: deleting a swarm removes its load balancer and its members' membership; every action except create also lets you read the resource, as the CLI and UI read before they act; a logs action covers both the request and the reading of its result.
+
+**Manifests and node deploys** call the API back while they run, on the caller's behalf, with a token that lives only as long as the work. Those calls need no grant of the caller's own: `manifest:apply`, `manifest:remove` and deleting a manifest may do everything to nodes, volumes, swarms, certificates, S3, Kubernetes clusters, containers and services, so they are as strong as `admin` on those types; grant them only to whom you would grant that. Deploying a node (`node:create`) may take join tokens, issue the agent's certificate, record events and remove the node if the deploy fails.
+
+**Swarms and clusters.** A level on a swarm or Kubernetes cluster (`read`, `operate`, `admin`) applies to the services, containers, secrets, configs and load balancers on it. A single action on the swarm (`join`, `delete`…) grants nothing inside it.
+
+**Creating.** `create` is granted on the type (`nimbus:vm:*:create`), or, for what runs on a swarm or cluster, by `operate` on the one named in the request. Deploying a service under the name of one that runs replaces it, so it also needs `update` on that service.
+
+**What you create is yours.** Whoever creates a swarm, cluster, container, service, secret, config, volume, S3 instance, VM, VM profile, certificate, SSH profile or manifest is given `admin` on it, as a scope of their own (`nimbus:swarm:swarm-1a2b:admin`). What a manifest creates is given to the user who applied it. Administrators are given nothing; they need nothing. Nodes are not given to anyone: a node is created when it joins, not by a request. When a resource is deleted, every user's and group's scopes on it are removed.
+
+**Using what you reference.** Naming a resource in a request (a volume in a container, a node in a swarm or cluster, a VM or SSH profile, a certificate or volume for S3, the swarm or cluster a clone goes to, the swarms and clusters whose load balancers serve a certificate) needs `use` on it, which `operate` includes.
+
+**Lists** show only what the caller can read. **Tasks** are shown when the caller can read the task's resource or its node; **node events**, when the caller can read the node.
+
+**Refusals.** A resource the caller cannot read answers `404`, as if it did not exist. One they can read but not act on answers `403` naming the scope it needs, e.g. `forbidden: requires nimbus:node:node-1:reboot`.
+
+In Go, the SDK returns these as `*sdk.APIError`: `errors.Is(err, sdk.ErrForbidden)` (or `sdk.ErrNotFound`, `sdk.ErrUnauthorized`) tells them apart, and `RequiredScope()` gives the scope a `403` names.
+
+**What can I do?** `nimbus iam whoami` shows who you are signed in as, your groups and every scope you hold (your own and your groups'):
+
+```bash
+$ nimbus iam whoami
+User:   dev@example.com (user-1a2b3c4d)
+Groups: operator
+Scopes:
+  nimbus:container:*:operate
+  ...
+```
+
+The API gives the same as `GET /v1/iam/me`. `POST /v1/iam/me/can` answers whether you may take given actions, by the rules above, so a client can show only what will work:
+
+```json
+{"checks": [
+  {"action": "node:reboot", "id": "node-1"},
+  {"action": "container:create", "parent": "swarm:swarm-1"}
+]}
+```
+
+answers `[true, false]`, one per check, in order. An action on the type, such as `create` or `manifest:apply`, takes no `id` (one given is ignored); for a create, `parent` is the swarm or cluster it would go into. A resource that does not exist answers `false`; an unknown action is a `400`. Up to 500 checks per request.
+
+**Open to any signed-in user:** container sizes, VM images, VM profiles (list and get), tasks and node events (filtered as above), and your own API keys, refresh tokens, password and groups.
+
+### Which scopes are accepted
+
+Saving a user's or a group's scopes checks each `nimbus:<type>:<id>:<permission>`:
+
+- `<type>` is a type with actions: `node`, `vm`, `vm-profile`, `swarm`, `k8s`, `container`, `service`, `secret`, `config`, `volume`, `s3`, `loadbalancer`, `certificate`, `ssh-profile`, `manifest`;
+- `<id>` is `*` or the ID of a resource that exists (not its name: `nimbus:node:mgr:reboot` is refused and names the ID to use);
+- `<permission>` is an action of that type, a level (`read`, `operate`, `admin`) or `*`; an action of another type (`nimbus:node:x:attach-volume`) is refused. For `k8s` and `s3`, whose scopes K3s and RustFS read, any word is accepted.
+
+Every endpoint's action and level is declared in [`internal/iam/catalog.go`](https://github.com/docknimbus/nimbus/blob/master/internal/iam/catalog.go); a test fails when an endpoint has none.
+
+:::warning Upgrading
+Before this check, every signed-in user could call every endpoint. After it, a user who is not an administrator can do only what their scopes grant. Give them groups with the scopes they need before upgrading.
+:::
 
 ---
 
@@ -89,12 +189,17 @@ Groups are named collections of scopes. Assign a group to a user instead of mana
 
 ### Built-in groups
 
-| Group        | Sco-pes                                                             |
-|--------------|---------------------------------------------------------------------|
-| `admin`      | `nimbus:k8s:*:admin`, `nimbus:s3:*:admin`, `nimbus:container:*:admin` |
-| `admin-read` | `nimbus:k8s:*:read`, `nimbus:s3:*:read`, `nimbus:container:*:read`    |
+Each built-in group holds one level on every resource type (`nimbus:<type>:*:<level>`, for `node`, `vm`, `swarm`, `k8s`, `container`... — the types listed in [Which scopes are accepted](#which-scopes-are-accepted)):
 
-Built-in groups cannot be deleted. Admin users are automatically assigned to the `admin` group.
+| Group        | Level     | Grants                                                                 |
+|--------------|-----------|------------------------------------------------------------------------|
+| `admin`      | `admin`   | Everything on every resource                                           |
+| `operator`   | `operate` | Every action up to `operate`: start, stop, reboot, deploy; not `admin` actions such as deleting a node |
+| `admin-read` | `read`    | Read-only access to every resource                                     |
+
+Nimbus writes their scopes when the API starts, so a resource type added in a new version joins them on upgrade. They cannot be renamed, deleted or have their scopes changed; to give a different set, create your own group.
+
+Admin users need no group: they can do everything, and their tokens carry the `admin` group's `k8s` and `s3` scopes.
 
 ### Create a group
 
@@ -106,16 +211,18 @@ nimbus iam group create \
   --scope "nimbus:s3:s3-xyz789:read"
 ```
 
-### List and delete groups
+### List, rename and delete groups
 
 ```bash
 nimbus iam group list
-nimbus iam group delete <group-id>   # custom groups only
+nimbus iam group members --group <group-id>                       # users in the group
+nimbus iam group update --group <group-id> --name ops --description "Operations"
+nimbus iam group delete <group-id>                                # custom groups only
 ```
 
 ### Update group scopes
 
-Replaces the group's scope list entirely. All scopes must be registered first.
+Replaces the group's scope list entirely. Each scope is checked (see [Which scopes are accepted](#which-scopes-are-accepted)); `external:` scopes must be registered first.
 
 ```bash
 nimbus iam group set-scopes \
@@ -168,10 +275,7 @@ nimbus iam group create \
   --scope "nimbus:k8s:cls-abc123:devops"
 ```
 
-The scope format is validated as `nimbus:<type>:<resource-id>:<permission>` where:
-- `<type>` must be a known resource type (`k8s`, `s3`, `compute`, `volume`)
-- `<resource-id>` must be an existing resource ID or `*` (wildcard)
-- `<permission>` is arbitrary — `devops`, `ci`, `readonly-ops`, anything you choose
+The scope format is validated as `nimbus:<type>:<resource-id>:<permission>` (see [Which scopes are accepted](#which-scopes-are-accepted)); for `k8s` the permission is any word — `devops`, `ci`, `readonly-ops`, anything you choose. In the Nimbus API itself such a word grants nothing; only Kubernetes reads it.
 
 **Step 2 — Create the Kubernetes binding**
 
