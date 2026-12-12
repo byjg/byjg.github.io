@@ -29,7 +29,7 @@ Every other endpoint is checked against the caller's scopes; see [Access control
 ### Create a user
 
 ```bash
-nimbus iam user create --username developer
+nimbus iam user create --email developer@example.com --name "Developer"
 ```
 
 Add `--admin` for administrator privileges. Admin users are automatically added to the built-in `admin` group.
@@ -49,7 +49,7 @@ Returns an access key and secret key for HMAC authentication.
 nimbus iam user set-password --user-id USER_ID --password <password>
 
 # Login and get a JWT token
-nimbus iam login --username developer --password <password>
+nimbus iam login --email developer@example.com --password <password>
 ```
 
 JWT tokens are valid for 1 hour.
@@ -70,7 +70,7 @@ Permissions in Nimbus use an ARN (Amazon Resource Name-style) format:
 nimbus:<resource-type>:<resource-id>:<permission>
 ```
 
-| Examp-le                      | Meani-ng                                |
+| Example                       | Meaning                                 |
 |-------------------------------|-----------------------------------------|
 | `nimbus:k8s:*:admin`          | Admin on **all** Kubernetes clusters    |
 | `nimbus:k8s:cls-abc123:admin` | Admin on cluster `cls-abc123` only      |
@@ -231,6 +231,39 @@ nimbus iam group set-scopes \
   --scope "nimbus:k8s:cls-xyz999:read"
 ```
 
+### A user's own scopes
+
+A user can also hold scopes directly, besides their groups'. `set-scopes` replaces them, checked as a group's are:
+
+```bash
+nimbus iam user set-scopes --user USER_ID --scope "nimbus:vm:*:read"
+nimbus iam user scopes --user USER_ID          # print them
+```
+
+### Scopes as a JSON file
+
+A list of scopes can be kept in a file: a JSON list of scope strings, as Nimbus stores them.
+
+```json
+[
+  "nimbus:ssh-profile:*:create",
+  "nimbus:vm:*:read",
+  "nimbus:vm:vm-172cf5de:operate"
+]
+```
+
+`scopes` prints a group's or a user's list in that form, and `set-scopes --file` sets it (`--file -` reads standard input), so a list can be saved, edited or kept in a repository, and applied again:
+
+```bash
+nimbus iam group scopes --group GROUP_ID > developers.json
+# edit developers.json
+nimbus iam group set-scopes --group GROUP_ID --file developers.json
+
+nimbus iam user set-scopes --user USER_ID --file - < scopes.json
+```
+
+Duplicates are dropped and the list is sorted. A file that is not a list of strings is refused before anything is sent; each scope is then checked as in [Which scopes are accepted](#which-scopes-are-accepted), and one that is refused leaves the scopes as they were. `--file` and `--scope` cannot be combined. `[]` clears the scopes. Group and user IDs differ between installations, so the file holds only the scopes, not whose they are.
+
 ---
 
 ## User group membership
@@ -308,12 +341,13 @@ Nimbus does not manage custom K3s bindings — you create and maintain them with
 
 ## UI
 
-The IAM page has two tabs:
+The IAM page (`/iam`) has four tabs, each with its own link: **Users**, **Groups**, **Clients** (OIDC clients) and **Scopes** (registered `external:` scopes).
 
-**Users** — list all users, click to view detail. Each user detail shows:
-- Direct scopes (validated against registered scopes)
-- Groups tab: current group memberships, add/remove groups
-- API Keys tab
-- OAuth2 Clients tab
+- **A user** (`/iam/users/<id>`) has tabs for their direct **Scopes**, **Groups**, **API Keys** and **Refresh Tokens**, each with a link (`/iam/users/<id>/groups`…). The users list shows how many direct scopes each has.
+- **A group** (`/iam/groups/<id>`) shows its scopes and its members.
 
-**Groups** — list all groups. Click a group to view and edit its scopes.
+Scopes are shown as a table: one row per type and resource, with the permissions granted on it; the raw scope shows on hover. **Copy as JSON** copies them as a JSON list, the form `set-scopes --file` reads.
+
+Editing scopes (creating a user or group, or **Edit Scopes**) builds them from the catalog: type, then resource (all, or one by name), then level or action. The **JSON** switch shows the same list as JSON to edit or paste; while it is not a list of strings it says what is wrong and **Save** waits. Built-in groups cannot be edited.
+
+Every form has a link too: `/iam/users/create`, `/iam/groups/<id>/edit`, `/iam/users/<id>/edit-scopes`… and Ctrl+K finds users and groups by name.

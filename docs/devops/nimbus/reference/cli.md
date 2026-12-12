@@ -497,8 +497,9 @@ Upgrading needs an agent that knows the `upgrade_lb` task: update the swarm mana
 |-------------|---------------------------|-----------------------------------------------|
 | `get-token` | Get JWT token (HMAC auth) |                                               |
 | `login`     | Login with password       | `--email` (required), `--password` (required) |
+| `whoami`    | Who you are signed in as, your groups and every scope you hold | |
 
-`login` and `get-token` act on whoever runs the command rather than on a resource, so they stay at the top. Everything else is grouped by the thing it manages.
+`login`, `get-token` and `whoami` act on whoever runs the command rather than on a resource, so they stay at the top. Everything else is grouped by the thing it manages.
 
 Managing users, groups, scopes and clients needs an administrator. A user can manage their own keys, password and list their own groups. See [Who can manage users](../guides/iam.md#who-can-manage-users).
 
@@ -511,6 +512,8 @@ Managing users, groups, scopes and clients needs an administrator. A user can ma
 | `update`       | Update email or name      | `<user-id>` (arg), `--email`, `--name`           |
 | `delete`       | Delete a user             | `<user-id>` (arg)                                |
 | `set-password` | Set user password         | `--user-id` (required), `--password` (required)  |
+| `set-scopes`   | Replace a user's direct scopes | `--user` (required), `--scope` (repeatable) **or** `--file` |
+| `scopes`       | Print a user's direct scopes as a JSON list | `--user` (required)          |
 
 ### nimbus iam key
 
@@ -527,7 +530,12 @@ Managing users, groups, scopes and clients needs an administrator. A user can ma
 | `list`       | List all groups               |                                                        |
 | `create`     | Create a group                | `--name` (required), `--description`, `--scope` (repeatable) |
 | `delete`     | Delete a custom group         | `<group-id>` (arg)                                     |
-| `set-scopes` | Replace a group's scope list  | `--group` (required), `--scope` (repeatable)           |
+| `update`     | Rename a group or change its description | `--group` (required), `--name`, `--description` |
+| `members`    | List the users in a group     | `--group` (required)                                   |
+| `set-scopes` | Replace a group's scope list  | `--group` (required), `--scope` (repeatable) **or** `--file` |
+| `scopes`     | Print a group's scopes as a JSON list | `--group` (required)                           |
+
+`--file` reads a JSON list of scope strings, the same list `scopes` prints (`-` reads standard input); it cannot be combined with `--scope`. See [Scopes as a JSON file](../guides/iam.md#scopes-as-a-json-file).
 
 ### nimbus iam scope
 

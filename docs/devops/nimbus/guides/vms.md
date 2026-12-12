@@ -259,6 +259,10 @@ space.
 A guest that shuts itself down shows as `stopped`. A VM whose QEMU fails shows
 as `error`, with the reason.
 
+In the web UI, a VM's name in the VMs list opens its page, `/vms/<id>`: its row,
+the same actions acting on it alone, and its serial console, read when you ask
+for it (**Read console**), in the colours the guest printed.
+
 A VM host with VMs cannot stop being one, and cannot be deleted: delete its VMs
 first.
 
