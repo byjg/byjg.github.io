@@ -301,6 +301,17 @@ Kubernetes reads the scopes from that token, which lasts up to one hour. A scope
 
 A user whose token contains `nimbus:k8s:cls-abc123:admin` (from a direct scope, group scope, or wildcard expansion) gets `cluster-admin` on that cluster. No other clusters are affected. The permission `*` reaches the token as `admin`.
 
+#### Services on a cluster
+
+`nimbus service deploy --cluster` has the same limits: Kubernetes applies the manifest with the rights of the user who deployed it. With `operate`, a manifest that declares a `Namespace`, a `ClusterRoleBinding` or a custom resource is refused, and the service shows the reason. It takes `admin` on the cluster. Access to services only, such as `nimbus:service:*:operate`, includes no rights in the cluster: deploying or changing a manifest needs `operate` on the cluster too.
+
+- The service keeps the rights of who last wrote its manifest. Starting, stopping or deleting it uses those, whoever does it and even if that user lost them since. Deploying or updating it again replaces them.
+- A Nimbus manifest (`manifest:apply`) applies what it declares as an administrator of the cluster.
+- Services deployed before this limit existed keep working as they did, as an administrator of the cluster, until their manifest is written again.
+- The agent on the cluster's control node must be up to date. With an older one, only administrators of the cluster can deploy manifests on it.
+
+`operate` is not a barrier between users of the same cluster. The role `edit` covers every namespace, and unless Pod Security is configured its pods can mount folders of the node they run on.
+
 ### Custom Kubernetes roles
 
 Beyond `read`, `operate` and `admin`, you can define any permission word in Nimbus and map it to any Kubernetes `ClusterRole` or `Role` via `kubectl`. Nimbus emits the scope string as-is into the token's `groups` claim — K3s enforces whatever binding you create.

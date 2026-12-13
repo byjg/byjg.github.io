@@ -317,6 +317,8 @@ Kubernetes:
 
 A service stores one spec; the target says how to read it. On the wire it is named for what it is, so a service carries `swarm_id` with `compose_file`, or `cluster_id` with `manifest`, and — for a manifest — `applied_objects`: the objects `kubectl` reported applying (`kind`, `name`, `namespace`, `api_version`). That list is what Nimbus monitors, prunes against on a re-apply, and deletes on removal.
 
+A manifest is applied with the Kubernetes rights of the caller ([Services on a cluster](../guides/iam.md#services-on-a-cluster)). The answer is `409` when the control node's agent is too old for that, or when the name belongs to a service on another cluster.
+
 ## Gateway / Load Balancer
 
 | Method  | Path                     | Description                    |

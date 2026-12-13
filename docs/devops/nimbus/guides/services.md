@@ -30,6 +30,8 @@ nimbus service deploy \
 
 Values passed with `--env` are stored with the service. For passwords and tokens, use a [secret](secrets) instead: the compose file declares it `external` and never holds the value.
 
+With `--cluster`, the manifest is applied with your own rights on the cluster: see [Services on a cluster](iam.md#services-on-a-cluster).
+
 ### With volume mappings
 
 Map Compose volume names to DockNimbus NFS volumes:
