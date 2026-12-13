@@ -131,7 +131,7 @@ nimbus:vm:*:create             create VMs
 
 **Swarms and clusters.** A level on a swarm or Kubernetes cluster (`read`, `operate`, `admin`) applies to the services, containers, secrets, configs and load balancers on it. A single action on the swarm (`join`, `delete`…) grants nothing inside it.
 
-**Docker.** `admin` on a swarm, or the `swarm:docker` action alone, allows [`nimbus docker`](swarms-and-load-balancing.md#docker-through-nimbus), which is root on the nodes of that swarm. Grant it only to whom you would give SSH access to them.
+**Docker.** `admin` on a swarm, or the `swarm:docker` action alone, allows [`nimbus docker`](swarms-and-load-balancing.md#docker-through-nimbus), which is root on the nodes of that swarm. Grant it only to whom you would give SSH access to them. The same permission is needed to [deploy a stack that reaches the nodes](services.md#stacks-that-reach-the-node).
 
 **Creating.** `create` is granted on the type (`nimbus:vm:*:create`), or, for what runs on a swarm or cluster, by `operate` on the one named in the request. Deploying a service under the name of one that runs replaces it, so it also needs `update` on that service.
 

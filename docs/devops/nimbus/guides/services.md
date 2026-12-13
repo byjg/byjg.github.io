@@ -32,6 +32,21 @@ Values passed with `--env` are stored with the service. For passwords and tokens
 
 With `--cluster`, the manifest is applied with your own rights on the cluster: see [Services on a cluster](iam.md#services-on-a-cluster).
 
+### Stacks that reach the node
+
+Docker runs a stack as its own administrator, so these take `admin` on the swarm, or the action `swarm:docker`. With `operate` they are refused, and the message names them:
+
+- mounting a folder or a socket of the node (a bind mount), also as a volume with `driver_opts`;
+- a volume driver other than `local`, a network driver other than `overlay`, or the network `host`;
+- `cap_add`, `credential_spec`, `devices`, `privileged`, `security_opt`, or a namespace set to `host`;
+- `env_file`, and secrets or configs with `file:`, which read files of the manager node;
+- a variable in the source of a mount, or in the name of a volume or network;
+- `--env` for `PATH`, `HOME`, `DOCKER_*` and `LD_*`, which change what the `docker` command does.
+
+Use a [volume](volumes) for data and a [secret or config](secrets) for files. A stack that names a Nimbus volume itself (`name: nfs-mydata`) needs `use` on that volume, as one mapped with `--volume` does.
+
+Whoever operates a stack can start and stop it whatever it holds, but deploying or updating it is checked again. Stacks deployed before this check existed are not affected until then.
+
 ### With volume mappings
 
 Map Compose volume names to DockNimbus NFS volumes:

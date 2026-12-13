@@ -22,6 +22,8 @@ nimbus volume create --name pgdata --node NODE_ID --folder /srv/pgdata --local  
 
 For an NFS volume, this sets up the NFS export on the node and creates the matching Docker volume on every swarm node. A local volume only gets its folder and, on its node, the Docker volume. See [local volumes](#local-volumes). On Kubernetes nothing is created until the volume is [attached to a cluster](#attach-to-a-kubernetes-cluster) — see [how volumes are mounted](#how-volumes-are-mounted) for why the two differ.
 
+The folder must be an absolute path of letters, digits and `.` `_` `-` `@` `+`. Folders of the node's system are refused, along with what contains them: `/`, `/etc`, `/usr`, `/root`, `/var/lib/docker` and the like, and a user's home itself (`/home/ana/data` is fine). The node checks it again, following links. A volume that already uses such a folder keeps working, but its public access can no longer be changed.
+
 ## List volumes
 
 ```bash

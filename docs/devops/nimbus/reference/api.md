@@ -315,6 +315,8 @@ Kubernetes:
 { "name": "api", "cluster_id": "cl-7f2b18d0", "manifest": "<base64 YAML>" }
 ```
 
+A stack that reaches the nodes is answered with `403` unless the caller has `swarm:docker` ([Stacks that reach the node](../guides/services.md#stacks-that-reach-the-node)). A name used on another swarm or cluster is answered with `409`. An update cannot change a service's name or swarm, and keeps the variables it does not name.
+
 A service stores one spec; the target says how to read it. On the wire it is named for what it is, so a service carries `swarm_id` with `compose_file`, or `cluster_id` with `manifest`, and — for a manifest — `applied_objects`: the objects `kubectl` reported applying (`kind`, `name`, `namespace`, `api_version`). That list is what Nimbus monitors, prunes against on a re-apply, and deletes on removal.
 
 A manifest is applied with the Kubernetes rights of the caller ([Services on a cluster](../guides/iam.md#services-on-a-cluster)). The answer is `409` when the control node's agent is too old for that, or when the name belongs to a service on another cluster.
