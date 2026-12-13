@@ -118,6 +118,8 @@ JWTs are signed with RS256. Claims include:
 | `usr` | Email address | `alice@example.com` |
 | `adm` | Admin flag | `true` |
 
+A token works only for the client in its `aud` claim, and on `/userinfo`. The Nimbus API and the K3s clusters take tokens issued to `nimbus` only, so an app cannot use the token of someone who signed in to it to act on Nimbus as that person.
+
 ## K3s Integration
 
 K3s clusters are auto-configured with OIDC flags during creation:
