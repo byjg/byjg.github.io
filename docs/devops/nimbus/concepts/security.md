@@ -197,3 +197,7 @@ A server certificate is only valid for the addresses it was issued for, so on st
 The API certificate is also reissued, without a restart, when the control-plane node gets a new IP: see [Handling Dynamic Node IPs](../guides/node-dynamic-ip).
 
 For production, you can provide your own certificates via `tls_cert` and `tls_key` in the API configuration. Operator-supplied certificates are never inspected or replaced — renewing them is up to you.
+
+## Dashboard
+
+The pages of `nimbus-gui` tell the browser to run only their own scripts, to send requests only to the dashboard itself, and to refuse being shown inside another site. Only fonts come from elsewhere (Google Fonts).
