@@ -45,7 +45,8 @@ In a new terminal:
 
 ```bash
 # Bootstrap the admin user (also saves CA cert to ~/.nimbus/ca.crt)
-./bin/nimbus bootstrap --api-url https://localhost:8443
+# The code is in /var/lib/nimbus when the API runs as root
+./bin/nimbus bootstrap --api-url https://localhost:8443 --code "$(cat ~/.nimbus/setup-code)"
 
 # Configure the CLI with the returned credentials
 ./bin/nimbus configure \

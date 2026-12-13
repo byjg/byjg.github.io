@@ -49,8 +49,10 @@ nimbus configure --api-url URL --access-key KEY --secret-key SECRET
 Initialize the control plane and create the admin user.
 
 ```bash
-nimbus bootstrap --api-url URL [--insecure]
+nimbus bootstrap --api-url URL --code SETUP_CODE [--insecure]
 ```
+
+The setup code is on the server, in `/var/lib/nimbus/setup-code` (root only) and in the API's log.
 
 ## nimbus version
 

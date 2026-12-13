@@ -10,13 +10,21 @@ This guide walks you from a fresh install to a working DockNimbus setup with nod
 
 ## 1. Bootstrap and configure
 
-**Option A: GUI** — Open `https://<API_HOST>:9443` in your browser, set the admin password, and click **Download Config** to save `nimbus-config.json`.
+Creating the first administrator takes the server's setup code, so that nobody who merely reaches a new server can take it over. Read it on the server:
+
+```bash
+sudo cat /var/lib/nimbus/setup-code
+```
+
+It is also in the API's log (`journalctl -u nimbus-api`), and stops working once the administrator exists.
+
+**Option A: GUI** — Open `https://<API_HOST>:9443` in your browser, enter the setup code, set the admin password, and click **Download Config** to save `nimbus-config.json`.
 
 **Option B: CLI**
 
 ```bash
 # Create the admin user (prints credentials and connection config)
-nimbus bootstrap --api-url https://<API_HOST>:8443
+nimbus bootstrap --api-url https://<API_HOST>:8443 --code <SETUP_CODE>
 # Save the connection_config block as nimbus-config.json
 ```
 

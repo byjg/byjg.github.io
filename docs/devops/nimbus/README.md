@@ -60,8 +60,9 @@ User --> nimbus-gui (Web UI) -------^
 # Install
 sudo apt install nimbus-api nimbus    # or: sudo dnf install nimbus-api nimbus
 
-# Bootstrap (prints credentials + connection config JSON)
-nimbus bootstrap --api-url https://<API_HOST>:8443
+# Bootstrap (prints credentials + connection config JSON), with the code from
+# "sudo cat /var/lib/nimbus/setup-code" on the server
+nimbus bootstrap --api-url https://<API_HOST>:8443 --code <SETUP_CODE>
 
 # Configure CLI from the downloaded JSON (or use the GUI "Download Config" button)
 nimbus configure --from nimbus-config.json

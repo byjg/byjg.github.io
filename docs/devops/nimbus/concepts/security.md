@@ -79,6 +79,24 @@ nimbus node list
 
 JWT tokens are short-lived (1 hour) and include the user ID, username, admin flag, and the ID of the API key they were issued to, if any.
 
+### Password guessing
+
+Wrong passwords are counted together for the API, the dashboard and the sign-in page of apps. Right ones are not counted.
+
+| Guesses | Taken at once | Then one more every |
+|---------|---------------|---------------------|
+| From one address, for one account | 5 | 30 seconds |
+| From one address, for any account | 30 | 10 seconds |
+| From any address, for one account | 20 | 10 seconds |
+
+Beyond that the answer is `429` with `Retry-After`, and the password is not checked. The last limit does not apply to an address the account signed in from in the last 30 days, so guesses from elsewhere do not keep its owner out. The counts are kept in memory, and restarting the API clears them. API keys are not affected.
+
+An IPv6 address counts as its /64 network. The API sees the browser's address through `nimbus-gui`, but behind another proxy it sees the proxy's, and everyone behind it shares the limits for one address.
+
+## The first administrator
+
+A server without users writes a setup code to `/var/lib/nimbus/setup-code`, which only root can read, and to its log. Creating the first administrator takes that code. It is removed once used, and a new one is made each time the API starts without users.
+
 ## WireGuard Encryption (Node ↔ Node)
 
 All inter-node traffic is encrypted via a full-mesh WireGuard VPN:
