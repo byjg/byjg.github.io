@@ -52,18 +52,29 @@ Files for the node are copied into a private staging directory created with `mkt
 
 ## Secrets at rest
 
-The control plane encrypts every secret it keeps in its database with AES-256-GCM, under a 32-byte key in `{DataDir}/secrets.key` (permissions: 0600), beside `ca.key`:
+The control plane encrypts these secrets in its database with AES-256-GCM, under a 32-byte key in `{DataDir}/secrets.key` (permissions: 0600), beside `ca.key`:
 
 - SSH profile private keys and passwords
 - VM profile cloud-init
 - swarm and cluster secrets (configs are stored as they are)
 - the WireGuard private key of every node, and of every join token, with the token itself
+- the hash of every API key's secret: requests are signed with it, so it works as the key
+- swarm join tokens, K3s node tokens and the Cloudflare token of a swarm
+- the private keys of the TLS certificates you upload
+- the contents of the tasks sent to nodes, which can carry any of the above, passwords and environment variables
 
-The key is created the first time it is needed. A copy of the database alone reveals none of these values, so **back up `secrets.key` with the database**: without it, nothing above can be read back, and every node would need a new WireGuard key.
+Some values are **not** encrypted, because they are part of what you deploy and not marked as secret: the text of stacks and manifests, their environment variables, and configs. Put passwords in a [secret](../reference/cli) instead. Users' passwords and refresh tokens are kept as hashes that cannot be used to sign in.
+
+The key is created the first time it is needed. A copy of the database alone reveals none of these values, so **back up `secrets.key` with the database**: without it, nothing above can be read back, every node would need a new WireGuard key, and every API key would have to be replaced. Keep the two copies in different places: whoever has both has every secret.
 
 Symmetric encryption is used because the control plane is the only one that ever encrypts or decrypts these values. It also holds up against a future quantum computer, which would break the RSA, elliptic-curve and X25519 keys a public-key scheme relies on.
 
-Before v0.12.0, these secrets were encrypted with RSA using the CA key, and kept WireGuard private keys as plain text. On start, `nimbus-api` re-encrypts whatever is still in the old form and logs `Sealed N stored secrets with secrets.key`. A value it cannot read is left as it was and logged as a warning; every other value is still upgraded.
+Before v0.12.0, these secrets were encrypted with RSA using the CA key, and kept WireGuard private keys as plain text. On start, `nimbus-api` re-encrypts whatever is still in the old form and logs `Sealed N stored secrets with secrets.key`. A value it cannot read is left as it was and logged as a warning; every other value is still upgraded. It then rewrites the database file, since SQLite keeps replaced values in it.
+
+The same start encrypts the API key hashes, tokens, certificate keys and tasks that v0.12.0 and earlier kept as plain text. Nothing else changes: existing API keys keep working. Two things to know:
+
+- **Copies of the database made before still have the plain values.** Delete them, or replace the API keys and tokens if someone else may have had one.
+- **An older `nimbus-api` cannot read the encrypted values.** To go back to one, restore the database copy made before the update.
 
 ### What the API returns
 
