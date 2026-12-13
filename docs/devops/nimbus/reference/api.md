@@ -85,7 +85,7 @@ Events come back oldest first. A request naming no node and no identifier reads 
 
 ### SSH credentials
 
-`POST /v1/nodes/deploy` and `POST /v1/nodes/{id}/update-ssh` both have the control plane open the SSH connection to the node, and take the same credential fields:
+`POST /v1/nodes/deploy`, `POST /v1/nodes/{id}/update-ssh` and `POST /v1/nodes/{id}/start` have the control plane open the SSH connection to the node, and take the same credential fields:
 
 | Field          | Meaning |
 |----------------|---------|
@@ -94,6 +94,16 @@ Events come back oldest first. A request naming no node and no identifier reads 
 | `ssh_port`     | SSH port (default `22`) |
 | `ssh_key`      | Private key **content**, not a path |
 | `ssh_password` | SSH password |
+| `host_key`     | Fingerprint the server must have (`SHA256:...`), or `accept` for any. Default: the keys the node's agent reported |
+
+A server that does not have the expected key, or that no key is known for, is refused before any credential is sent, with `409` and its fingerprint. Once you recognize it, repeat the request with it as `host_key`. `changed` is `true` when another key was expected:
+
+```json
+{
+  "error": "the server at 192.168.1.10 is not known: its SSH fingerprint is SHA256:...; ...",
+  "data": {"host": "192.168.1.10", "host_key": "SHA256:...", "changed": false}
+}
+```
 
 Values given inline override the profile's. With none, the control plane's own ssh-agent and `~/.ssh/id_*` keys are tried.
 

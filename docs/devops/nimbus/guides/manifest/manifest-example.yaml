@@ -16,6 +16,9 @@ nodes:
     name: web-server-1
     ssh:
       profile: my-servers      # Use stored SSH credentials
+      # The server's SSH fingerprint, from this command on the server:
+      # ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+      host_key: ${WEB1_HOST_KEY}
       # Or inline credentials:
       # user: root
       # key: ~/.ssh/id_rsa
@@ -26,6 +29,7 @@ nodes:
     ip: 192.168.1.11
     ssh:
       profile: my-servers
+      host_key: ${WEB2_HOST_KEY}
 
 volumes:
   vol1:

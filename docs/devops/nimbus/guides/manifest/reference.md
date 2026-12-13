@@ -62,6 +62,7 @@ nodes:
     name: web-server-1        # Optional display name
     ssh:
       profile: prod-servers   # Use a stored SSH profile (recommended)
+      host_key: ${WEB1_HOST_KEY}  # The server's SSH fingerprint (see below)
       # user: root            # SSH user (default: root)
       # key: ~/.ssh/id_rsa    # SSH private key path (default: auto-detect)
       # password: ${PASS}     # Password auth (alternative to key)
@@ -71,9 +72,21 @@ nodes:
     ip: 192.168.1.11
     ssh:
       profile: prod-servers
+      host_key: ${WEB2_HOST_KEY}
 ```
 
 The alias (e.g. `web1`, `web2`) is used to reference this node in other sections. On re-apply, existing nodes matching the IP are skipped.
+
+#### Recognizing a new server
+
+An apply runs with nobody to ask, so it must be told which server it is about to send credentials to. `ssh.host_key` is the fingerprint this prints on the server:
+
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+# 256 SHA256:... root@web1 (ED25519)
+```
+
+The fingerprint is not a secret: write it in the manifest, or pass it with `--env`. When a new server has no `host_key`, or answers with another key, the apply stops before deploying any node and names every such server with its fingerprint. `host_key: accept` connects to whatever answers; use it only where the key cannot be known in advance. Nodes that exist already are not connected to, and need no `host_key`.
 
 #### SSH Profiles
 
@@ -356,10 +369,11 @@ nodes:
     ip: ${NODE1_IP}
     ssh:
       profile: prod-servers   # SSH credentials from stored profile
+      host_key: ${NODE1_HOST_KEY}
 ```
 
 ```bash
-nimbus manifest apply --file infra.yaml --env NODE1_IP=10.0.0.1
+nimbus manifest apply --file infra.yaml --env NODE1_IP=10.0.0.1 --env NODE1_HOST_KEY=SHA256:...
 ```
 
 Variables can also be used with inline SSH credentials (without profiles):
@@ -371,9 +385,10 @@ nodes:
     ssh:
       user: ${SSH_USER}
       password: ${NODE1_PASS}
+      host_key: ${NODE1_HOST_KEY}
 ```
 
-Unresolved variables are left as-is (not treated as an error), so optional fields can reference variables that may not be set.
+Unresolved variables become empty (not treated as an error), so optional fields can reference variables that may not be set.
 
 ## Idempotent Apply
 

@@ -66,6 +66,8 @@ nimbus node add --ip 192.168.1.10 --user root --key ~/.ssh/id_rsa
 nimbus node add --ip 192.168.1.11 --user root --key ~/.ssh/id_rsa
 ```
 
+The first time, Nimbus shows the server's SSH fingerprint and asks whether it is the right one. Compare it with what `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints on the server. In a script, pass it with `--host-key SHA256:...` (see [Knowing the server](../concepts/security.md#knowing-the-server)).
+
 > For repeated use or shared SSH settings, create a reusable profile first:
 > `nimbus ssh-profile add` and then use `--profile <name>` instead of `--user`/`--key`.
 

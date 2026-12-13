@@ -52,6 +52,18 @@ Manifest YAML files are in `tests_e2e/manifests/`.
 
 ### Local VMs (no machines to set aside)
 
+`tests_e2e/run.sh` runs every test except the GPU one on VMs of this machine, two at a time, each test on new VMs:
+
+```bash
+./tests_e2e/run.sh                         # all
+./tests_e2e/run.sh swarm-cli iam           # only these
+E2E_SETS=1 ./tests_e2e/run.sh              # one at a time: three VMs (9 GB) instead of six (18 GB)
+```
+
+It builds once, writes each test's output to `tests_e2e/.logs/`, and exits 1 if any failed.
+
+To run one test yourself, or keep its VMs to look at them, use `vms.sh`:
+
 `tests_e2e/vms.sh` creates the control plane and two nodes as QEMU VMs on this machine, with ByJG's [qemu.sh](https://shellscript.download) (`load.sh qemu`). They join the host bridge `virbr0`, so each has its own address and they reach each other like real machines. The first run sets the bridge up (libvirt's default network, with sudo); after that it needs no sudo.
 
 ```bash

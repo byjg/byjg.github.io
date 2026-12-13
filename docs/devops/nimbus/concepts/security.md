@@ -29,6 +29,25 @@ Certificate revocation is supported via `nimbus node delete`, which revokes the 
 
 Every SSH connection to a node, for `nimbus node add`, `nimbus node agent update --ssh` and manifest applies, is opened by the control plane, never by the CLI. SSH profiles keep their private keys and passwords encrypted with the control plane's secrets key (see [Secrets at rest](#secrets-at-rest)); a key passed with `--key` is read on your machine and sent to the control plane over the authenticated API.
 
+### Knowing the server
+
+The control plane sends nothing to a server, no password included, until it recognizes the server's SSH key:
+
+- **A node whose agent has reported its keys**: every heartbeat carries the fingerprints of the machine's SSH host keys, over the node's own certificate. `node start`, `node agent update --ssh` and the same actions in the web UI expect one of them, and ask nothing.
+- **A new server, or a node whose agent has not reported them yet** (older agents do not): the CLI and the web UI show the server's fingerprint and ask. Compare it with what this prints on the server itself:
+
+  ```bash
+  ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+  ```
+
+  In scripts, give it with `--host-key SHA256:...`. Without it, and with nobody to ask, the command fails and shows the fingerprint.
+- **A node that answers with another key** is refused with a warning. It is expected when the machine was reinstalled; otherwise another machine is answering in its place.
+- **A manifest** has nobody to ask, so a new node needs [`ssh.host_key`](../guides/manifest/reference.md#recognizing-a-new-server). Nodes that exist already do not.
+
+A server that does not answer within 5 seconds is not asked about: the action starts, and fails with the reason in the node's events if the server is not recognized by then.
+
+Where you have no way to know the key, such as a lab that makes its machines on the spot, `accept` in place of the fingerprint connects to whatever answers.
+
 Files for the node are copied into a private staging directory created with `mktemp` on the node, then installed with `install -o root -g root`, so the agent binary and its certificate are owned by root whatever the SSH user. A non-root SSH user must have passwordless `sudo`, which is checked before anything is copied. Connection attempts time out after 15 seconds.
 
 ## Secrets at rest

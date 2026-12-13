@@ -62,12 +62,12 @@ Show client and server versions.
 
 | Subcommand       | Description                   | Key Flags                                                                                                      |
 |------------------|-------------------------------|----------------------------------------------------------------------------------------------------------------|
-| `add`            | Add a node via SSH or locally | `--ip` (required), `--user`, `--port`, `--key`, `--password`, `--profile`, `--name`, `--local`, `--gpu-driver` |
-| `agent update`   | Update the agent on a node    | `[node-id-or-name]`, `--all`, `--ssh`, `--local`, and with `--ssh`: `--profile`, `--user`, `--port`, `--key`, `--password` |
+| `add`            | Add a node via SSH or locally | `--ip` (required), `--user`, `--port`, `--key`, `--password`, `--profile`, `--host-key`, `--name`, `--local`, `--gpu-driver` |
+| `agent update`   | Update the agent on a node    | `[node-id-or-name]`, `--all`, `--ssh`, `--local`, and with `--ssh`: `--profile`, `--user`, `--port`, `--key`, `--password`, `--host-key` |
 | `os update`      | Upgrade OS packages on a node | `[node-id-or-name]`, `--all`                                                                                   |
 | `os check`       | Re-check available OS updates | `[node-id-or-name]`, `--all`                                                                                   |
 | `stop`           | Stop the agent on a node via its task queue | `[node-id-or-name]`, `--all`                                                                     |
-| `start`          | Start the agent on a node over SSH from the control plane | `[node-id-or-name]`, `--profile`, `--user`, `--port`, `--key`, `--password`, `--all` |
+| `start`          | Start the agent on a node over SSH from the control plane | `[node-id-or-name]`, `--profile`, `--user`, `--port`, `--key`, `--password`, `--host-key`, `--all` |
 | `list`           | List all nodes                |                                                                                                                |
 | `events`         | Show a node's events (deploy steps, join failures, SSH updates) | `[node-id-or-ip]`                                               |
 | `describe`       | Show node details             | `[id]`                                                                                                         |
@@ -101,6 +101,8 @@ Before starting, the agent records which nimbus services are running, and the ca
 `stop` and `start` are a pair. `stop` goes through the node's own task queue: the agent reports the node **offline** and then stops itself, so the control plane shows the stop immediately instead of discovering a stale heartbeat. The machine keeps running and so do its workloads — containers carry on serving, and Nimbus simply stops managing the node. Because the workloads are no longer reported, they show as `unreachable` while the node is stopped.
 
 `start` cannot use the task queue: there is no agent left to take a task. The control plane opens an SSH connection itself, like `node add` and `node update`, so it can use a stored SSH profile (`--profile`) and reach nodes your machine cannot; a non-root SSH user needs passwordless sudo. It runs `systemctl enable --now nimbus-agent`, which also repairs a node whose unit was left disabled and keeps the agent across reboots. Progress is recorded as node events (`ssh_start_started`, `ssh_start_completed`, `ssh_start_failed`), which `start` prints as they arrive; it exits non-zero if any node failed. The node returns to `ready` on its next heartbeat.
+
+`add`, `start` and `agent update --ssh` connect only to a server they recognize by its SSH key: one the node's agent reported, or the one you accept when asked. `--host-key SHA256:...` answers in advance, for scripts; `--host-key accept` takes any server, and is the only value that goes with `--all`. See [Knowing the server](../concepts/security.md#knowing-the-server).
 
 ### Taking a node out of service
 
@@ -405,6 +407,7 @@ nodes:
     ip: 192.168.1.10
     ssh:
       profile: prod-servers
+      host_key: SHA256:...     # the server's SSH fingerprint
 ```
 
 ## nimbus certificate
