@@ -188,7 +188,9 @@ Request and answer bodies are never recorded, and neither is the query string, w
 
 ## TLS (External Access)
 
-The API server listens on `:8443` with TLS. By default, it generates a self-signed certificate and CA. The CA certificate can be downloaded via `GET /v1/ca` or is automatically saved during `nimbus bootstrap`.
+The API server listens on `:8443` with TLS. By default, it generates a self-signed certificate and CA. The CA certificate is in the configuration file that `nimbus configure --from` takes, and can be downloaded via `GET /v1/ca`. Anyone could answer that download, so `nimbus configure` without a file shows the fingerprint and asks before trusting it: see [`nimbus configure`](../reference/cli.md#nimbus-configure).
+
+Without signing in, the API says only whether it is up and whether it still has no user. Its version is for signed-in users.
 
 A server certificate is only valid for the addresses it was issued for, so on startup the API checks its own certificate against the machine's current hostname and addresses and reissues it from the existing CA when it no longer covers them. `nimbus-gui` does the same for its certificate. The CA itself is created once and never regenerated — it is the root of trust for every node certificate it has issued, so replacing it would lock every agent out of the mesh. If the CA key is missing, the API refuses to start rather than mint a new one.
 

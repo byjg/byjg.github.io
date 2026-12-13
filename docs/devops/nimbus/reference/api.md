@@ -14,13 +14,14 @@ The API server listens on `:8443` with TLS. Authenticated endpoints require eith
 
 | Method  | Path               | Description                                         |
 |---------|--------------------|-----------------------------------------------------|
-| `GET`   | `/healthz`         | Health check                                        |
-| `GET`   | `/v1/version`      | API version                                         |
+| `GET`   | `/healthz`         | Health check: `status`, and `newserver` while there is no user |
 | `POST`  | `/v1/bootstrap`    | Create initial admin user. Needs `setup_code`, or answers `403` |
 | `POST`  | `/v1/iam/login`    | Login with username/password (returns JWT). `429` with `Retry-After` after too many wrong passwords |
 | `GET`   | `/v1/ca`           | Download CA certificate (auto-generated certs only) |
 | `GET`   | `/v1/agent/binary` | Download agent binary                               |
 | `POST`  | `/v1/nodes/join`   | Node self-registration with a join token            |
+
+The API's version needs a signed-in user, with any scopes: `GET /v1/version`.
 
 ## Internal (mTLS only)
 

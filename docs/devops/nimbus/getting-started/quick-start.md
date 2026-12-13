@@ -49,6 +49,8 @@ nimbus configure \
   --secret-key <SECRET_KEY>
 ```
 
+It shows the fingerprint of the control plane's CA and asks before trusting it: see [`nimbus configure`](../reference/cli.md#nimbus-configure).
+
 The configuration is saved to `~/.nimbus/config.json` with the API URL, credentials, and CA certificate embedded.
 
 ## 2. Add nodes

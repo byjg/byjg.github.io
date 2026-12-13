@@ -44,23 +44,18 @@ Leave this running in a terminal.
 In a new terminal:
 
 ```bash
-# Bootstrap the admin user (also saves CA cert to ~/.nimbus/ca.crt)
+# Bootstrap the admin user
 # The code is in /var/lib/nimbus when the API runs as root
 ./bin/nimbus bootstrap --api-url https://localhost:8443 --code "$(cat ~/.nimbus/setup-code)"
 
-# Configure the CLI with the returned credentials
+# Configure the CLI with the returned credentials. The CA is the one the API
+# made on this machine (in /var/lib/nimbus when it runs as root)
 ./bin/nimbus configure \
   --api-url https://localhost:8443 \
   --access-key NBUSxxxxxxxxxxxxxxxxxxxx \
-  --secret-key yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+  --secret-key yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy \
+  --tls-ca "$(cat ~/.nimbus/ca.crt)"
 ```
-
-The CLI automatically uses `~/.nimbus/ca.crt` (saved by `bootstrap`) to trust the self-signed certificate.
-
-> If you bootstrapped with `curl` and don't have the CA cert yet:
-> ```bash
-> curl -sk https://localhost:8443/v1/ca -o ~/.nimbus/ca.crt
-> ```
 
 ## Add a local node
 

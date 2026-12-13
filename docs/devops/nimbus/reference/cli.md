@@ -44,6 +44,14 @@ nimbus configure --from nimbus-config.json --api-url https://<PUBLIC_IP>:8443
 nimbus configure --api-url URL --access-key KEY --secret-key SECRET
 ```
 
+The manual form downloads the control plane's CA certificate, shows its fingerprint and asks whether to trust it. Compare it with what this prints on the control plane itself (the API also logs it when it starts):
+
+```bash
+sudo openssl x509 -in /var/lib/nimbus/ca.crt -noout -fingerprint -sha256
+```
+
+In scripts, give it with `--ca-fingerprint AA:BB:...`, or the certificate itself with `--tls-ca "$(cat ca.crt)"`. Without either, and with nobody to ask, the command fails and saves nothing. `--ca-fingerprint accept` trusts whatever answers, for labs. `--from` asks nothing: the file has the certificate.
+
 ## nimbus bootstrap
 
 Initialize the control plane and create the admin user.
