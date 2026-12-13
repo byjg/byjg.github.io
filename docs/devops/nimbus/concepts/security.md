@@ -33,7 +33,7 @@ Every SSH connection to a node, for `nimbus node add`, `nimbus node agent update
 
 The control plane sends nothing to a server, no password included, until it recognizes the server's SSH key:
 
-- **A node whose agent has reported its keys**: every heartbeat carries the fingerprints of the machine's SSH host keys, over the node's own certificate. `node start`, `node agent update --ssh` and the same actions in the web UI expect one of them, and ask nothing.
+- **A node whose agent has reported its keys**: the agent sends the fingerprints of the machine's SSH host keys when it joins, and in every heartbeat over the node's own certificate. `node start`, `node agent update --ssh` and the same actions in the web UI expect one of them, and ask nothing.
 - **A new server, or a node whose agent has not reported them yet** (older agents do not): the CLI and the web UI show the server's fingerprint and ask. Compare it with what this prints on the server itself:
 
   ```bash
