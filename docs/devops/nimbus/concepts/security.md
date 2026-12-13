@@ -46,6 +46,12 @@ Symmetric encryption is used because the control plane is the only one that ever
 
 Before v0.12.0, these secrets were encrypted with RSA using the CA key, and kept WireGuard private keys as plain text. On start, `nimbus-api` re-encrypts whatever is still in the old form and logs `Sealed N stored secrets with secrets.key`. A value it cannot read is left as it was and logged as a warning; every other value is still upgraded.
 
+### What the API returns
+
+A swarm's join tokens, a cluster's node token and K3s's admin kubeconfig stay on the control plane: the API uses them to add nodes, and returns them to no one, administrators included. Run `docker swarm join-token` or read `/var/lib/rancher/k3s/server/node-token` on a manager or control node if you need one.
+
+Up to v0.12.0, anyone with `read` on a swarm or cluster could get them, from `/v1/swarms` or from the result of the task that created it. Updating removes the stored copies, but not those already taken. If people you do not trust with them had `read`, rotate them with `docker swarm join-token --rotate worker`, the same for `manager`, and `k3s token rotate`; the admin kubeconfig's client certificate stays valid until it expires or the cluster's client CA is replaced.
+
 ## HMAC Authentication (CLI ↔ API)
 
 CLI requests are signed using HMAC-SHA256. Each request includes:
