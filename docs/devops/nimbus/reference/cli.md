@@ -535,7 +535,7 @@ Managing users, groups, scopes and clients needs an administrator. A user can ma
 | `list`         | List users                |                                                  |
 | `update`       | Update email or name      | `<user-id>` (arg), `--email`, `--name`           |
 | `delete`       | Delete a user             | `<user-id>` (arg)                                |
-| `set-password` | Set user password         | `--user-id` (required), `--password` (required)  |
+| `set-password` | Set user password and end the user's sessions | `--user-id` (required), `--password` (required), `--current-password` (to change your own) |
 | `set-scopes`   | Replace a user's direct scopes | `--user` (required), `--scope` (repeatable) **or** `--file` |
 | `scopes`       | Print a user's direct scopes as a JSON list | `--user` (required)          |
 

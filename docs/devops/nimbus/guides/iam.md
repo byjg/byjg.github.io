@@ -52,7 +52,7 @@ nimbus iam user set-password --user-id USER_ID --password <password>
 nimbus iam login --email developer@example.com --password <password>
 ```
 
-JWT tokens are valid for 1 hour.
+JWT tokens are valid for 1 hour. Setting a password ends the user's sessions, also those of apps they signed in to once the app renews them. Changing your own takes the current one, with `--current-password`.
 
 ### Get a token via HMAC
 

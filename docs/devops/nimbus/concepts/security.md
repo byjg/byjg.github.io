@@ -70,7 +70,7 @@ As an alternative to HMAC, users can authenticate with username and password:
 nimbus iam user set-password --user-id USER_ID --password <password>
 
 # Login to get a JWT token
-nimbus iam login --username admin --password <password>
+nimbus iam login --email admin@example.com --password <password>
 
 # Use the token (automatically set via NIMBUS_TOKEN env var)
 export NIMBUS_TOKEN=<token>
@@ -78,6 +78,13 @@ nimbus node list
 ```
 
 JWT tokens are short-lived (1 hour) and include the user ID, username, admin flag, and the ID of the API key they were issued to, if any.
+
+A token stops working on the Nimbus API before that when what it was issued for ends:
+
+- one issued to an API key, when the key is deleted
+- one from a login, when the user's password changes. The user's refresh tokens are revoked too, and an open `nimbus kubectl` or `nimbus docker` session ends within seconds
+
+K3s checks tokens by itself, so `kubectl` connected directly to a cluster takes one until it expires. Changing your own password takes the current one; an administrator can set another user's without it.
 
 ### Password guessing
 

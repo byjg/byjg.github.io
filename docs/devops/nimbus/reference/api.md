@@ -364,7 +364,7 @@ Sensitive fields (private key, password) are encrypted with the control plane's 
 | `DELETE` | `/v1/iam/users/{id}/keys/{keyId}`                | Delete API key (`404` if not the user's) | self or admin |
 | `GET`    | `/v1/iam/users/{id}/refresh-tokens`              | List active refresh tokens          | self or admin |
 | `DELETE` | `/v1/iam/users/{id}/refresh-tokens/{tokenId}`    | Revoke a refresh token (`404` if not the user's) | self or admin |
-| `POST`   | `/v1/iam/users/{id}/password`                    | Set password                        | self or admin |
+| `POST`   | `/v1/iam/users/{id}/password`                    | Set password and end the user's sessions. Your own needs `current_password`, and answers with a new token | self or admin |
 | `GET`    | `/v1/iam/users/{id}/groups`                      | List a user's groups                | self or admin |
 | `POST`   | `/v1/iam/users/{id}/groups`                      | Add a user to a group               | admin         |
 | `DELETE` | `/v1/iam/users/{id}/groups/{groupId}`            | Remove a user from a group          | admin         |
