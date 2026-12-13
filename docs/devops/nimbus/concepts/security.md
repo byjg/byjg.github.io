@@ -71,7 +71,7 @@ export NIMBUS_TOKEN=<token>
 nimbus node list
 ```
 
-JWT tokens are short-lived (1 hour) and include the user ID, username, and admin flag.
+JWT tokens are short-lived (1 hour) and include the user ID, username, admin flag, and the ID of the API key they were issued to, if any.
 
 ## WireGuard Encryption (Node ↔ Node)
 
@@ -86,7 +86,7 @@ Public IPs are only used for WireGuard UDP endpoints, external DNS responses, an
 
 ### Agent endpoints over WireGuard only
 
-The agent endpoints (`/v1/internal/heartbeat` and `/v1/internal/tasks/...`) answer only a caller inside the WireGuard subnet, or the control plane's own host. A node's client certificate is required too, so a certificate copied off a node cannot be used from anywhere else.
+The agent endpoints (`/v1/internal/heartbeat`, `/v1/internal/tasks/...` and `/v1/internal/tunnel`) answer only a caller inside the WireGuard subnet, or the control plane's own host. A node's client certificate is required too, so a certificate copied off a node cannot be used from anywhere else.
 
 The one exception is `GET /v1/internal/wireguard`, which returns the calling node's own WireGuard config and nothing else. A node whose tunnel to the control plane is down cannot fetch tasks, so after about 30 seconds of failed heartbeats (three in a row, at most once a minute) its agent fetches this at the control plane's node address and repairs the tunnel itself: it rewrites `wg-nimbus.conf` when it differs, brings the interface up when it is missing, and moves back to the API address over WireGuard. The control plane sends that node address in every heartbeat response, and the agent keeps it as `recovery_url` in `agent.yaml`; before it has one, it tries its own `api_url`, which moves an agent still on an address outside WireGuard onto the tunnel.
 
@@ -106,12 +106,31 @@ In the dashboard, select nodes on the **Nodes** page and use **Enable PSK** or *
 
 Once the control plane has it enabled, a node that joins is enabled too, on its first heartbeat, when its agent shows it can use a key: its first WireGuard config already has them. A node whose agent cannot is left without, with a node event saying so; update its agent, then enable it. A cluster whose control plane is not enabled is left as it is, and nodes with and without a key work side by side: a tunnel only uses one when both ends have it. Until its first heartbeat, a joining node's tunnel to the control plane has no key.
 
+## Requests to a node's orchestrator
+
+Each agent keeps one connection open to the API, over WireGuard and with the node's client certificate. Through it the API can pass a user's request to the Docker or K3s API of that node, so nobody needs to reach the node itself. [`nimbus kubectl`](../guides/kubernetes.md#kubectl-through-nimbus) and [`nimbus docker`](../guides/swarms-and-load-balancing.md#docker-through-nimbus) work this way.
+
+- **No new way into a node.** The agent opens the connection; nothing new listens on the node. The API can only name `swarm` or `k8s`, never an address, and the agent connects to its own Docker socket or its own K3s API.
+- **The caller's credentials stop at the API.** It checks the user's scopes, then removes the Nimbus credentials, cookies and any `Impersonate-*` header before passing the request on.
+- **Kubernetes decides by the user's own role.** The request carries a token of the user's own, with the access they have at that moment, never the cluster's credentials. The API checks K3s's certificate itself, so the agent only carries encrypted bytes.
+- **Docker decides nothing.** Its API has no users: whoever reaches it is root on that node. So it takes the `admin` level on the swarm (`swarm:docker`), checked before the agent is contacted. If one of the swarm's nodes is the control plane, that includes Nimbus itself.
+- **Access is checked while a request is open.** When a user's scopes change, or the user or their API key is deleted, what they have open with access they no longer have ends within about 5 seconds. The connection of a node whose certificate was revoked ends the same way.
+- **Limits.** A request ends after one hour with nothing sent either way, and after 12 hours in any case. A user can have 50 open at once.
+
+The agent must be of v0.12.0 or later: update it with `nimbus node agent update NODE`.
+
+### Audit log
+
+Every request passed on this way is recorded before it is sent, and refused if it cannot be: the user, the cluster or swarm, the node, the method and path, the address it came from, when it started and ended, the status it got, and why Nimbus ended it, if it did. Interactive ones are marked, e.g. `exec`.
+
+Request and answer bodies are never recorded, and neither is the query string, which holds the command of an `exec` or the arguments of a build. The API's own log leaves out that query too. Entries are kept for 90 days after they end. Administrators read them with `nimbus audit list`.
+
 ## TLS (External Access)
 
 The API server listens on `:8443` with TLS. By default, it generates a self-signed certificate and CA. The CA certificate can be downloaded via `GET /v1/ca` or is automatically saved during `nimbus bootstrap`.
 
 A server certificate is only valid for the addresses it was issued for, so on startup the API checks its own certificate against the machine's current hostname and addresses and reissues it from the existing CA when it no longer covers them. `nimbus-gui` does the same for its certificate. The CA itself is created once and never regenerated — it is the root of trust for every node certificate it has issued, so replacing it would lock every agent out of the mesh. If the CA key is missing, the API refuses to start rather than mint a new one.
 
-To reissue the API certificate immediately after moving the control plane, without waiting for a restart, see [`node set-ip --regenerate-cert`](../guides/node-dynamic-ip).
+The API certificate is also reissued, without a restart, when the control-plane node gets a new IP: see [Handling Dynamic Node IPs](../guides/node-dynamic-ip).
 
 For production, you can provide your own certificates via `tls_cert` and `tls_key` in the API configuration. Operator-supplied certificates are never inspected or replaced — renewing them is up to you.

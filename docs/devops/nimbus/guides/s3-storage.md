@@ -73,13 +73,14 @@ ID, and the token sent to the console carries the RustFS policy for the permissi
 
 | IAM scope | RustFS policy | Console access |
 |-----------|---------------|----------------|
-| `nimbus:s3:<id>:admin` | `consoleAdmin` | Full admin |
+| `nimbus:s3:<id>:admin` or `*` | `consoleAdmin` | Full admin |
+| `nimbus:s3:<id>:operate` | `readwrite` | Read and write data |
 | `nimbus:s3:<id>:readwrite` | `readwrite` | Read and write data |
 | `nimbus:s3:<id>:read` | `readonly` | Read-only |
 
-The wildcards `nimbus:s3:*:admin`, `nimbus:s3:*:readwrite` and `nimbus:s3:*:read` cover every
-instance. Admin users hold `nimbus:s3:*:admin` through the built-in `admin` group, and the
-`admin-read` group holds `nimbus:s3:*:read`. A user without any of these scopes cannot sign in to the
+With `*` as the instance (`nimbus:s3:*:admin`, `nimbus:s3:*:operate`...) a scope covers every
+instance. Admin users hold `nimbus:s3:*:admin` through the built-in `admin` group, the `operator`
+group holds `nimbus:s3:*:operate` and the `admin-read` group holds `nimbus:s3:*:read`. A user without any of these scopes cannot sign in to the
 console. Assign scopes in **IAM** or with `nimbus iam`; see [IAM](iam).
 
 Deleting the instance removes its OAuth2 client and every `nimbus:s3:<id>:*` scope assigned to users

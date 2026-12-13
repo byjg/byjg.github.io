@@ -131,6 +131,8 @@ nimbus:vm:*:create             create VMs
 
 **Swarms and clusters.** A level on a swarm or Kubernetes cluster (`read`, `operate`, `admin`) applies to the services, containers, secrets, configs and load balancers on it. A single action on the swarm (`join`, `delete`…) grants nothing inside it.
 
+**Docker.** `admin` on a swarm, or the `swarm:docker` action alone, allows [`nimbus docker`](swarms-and-load-balancing.md#docker-through-nimbus), which is root on the nodes of that swarm. Grant it only to whom you would give SSH access to them.
+
 **Creating.** `create` is granted on the type (`nimbus:vm:*:create`), or, for what runs on a swarm or cluster, by `operate` on the one named in the request. Deploying a service under the name of one that runs replaces it, so it also needs `update` on that service.
 
 **What you create is yours.** Whoever creates a swarm, cluster, container, service, secret, config, volume, S3 instance, VM, VM profile, certificate, SSH profile or manifest is given `admin` on it, as a scope of their own (`nimbus:swarm:swarm-1a2b:admin`). What a manifest creates is given to the user who applied it. Administrators are given nothing; they need nothing. Nodes are not given to anyone: a node is created when it joins, not by a request. When a resource is deleted, every user's and group's scopes on it are removed.
@@ -283,18 +285,25 @@ nimbus iam user-group list --user USER_ID
 
 ## Kubernetes access
 
-When a K3s cluster is provisioned, Nimbus automatically creates two RBAC bindings:
+Nimbus gives each level on a K3s cluster the role Kubernetes already defines for it, through three RBAC bindings:
 
-| Binding                         | OIDC group                      | Kubernetes role  |
-|---------------------------------|---------------------------------|------------------|
-| `nimbus-k8s-<cluster-id>-admin` | `nimbus:k8s:<cluster-id>:admin` | `cluster-admin`  |
-| `nimbus-k8s-<cluster-id>-read`  | `nimbus:k8s:<cluster-id>:read`  | `view`           |
+| Binding | OIDC group | Kubernetes role |
+|---------|------------|-----------------|
+| `nimbus-k8s-<cluster-id>-read`    | `nimbus:k8s:<cluster-id>:read`    | `view`: see most resources, but not Secrets; change nothing |
+| `nimbus-k8s-<cluster-id>-operate` | `nimbus:k8s:<cluster-id>:operate` | `edit`: create, change and delete workloads; **read and change Secrets** |
+| `nimbus-k8s-<cluster-id>-admin`   | `nimbus:k8s:<cluster-id>:admin`   | `cluster-admin`: everything |
 
-A user whose token contains `nimbus:k8s:cls-abc123:admin` (from a direct scope, group scope, or wildcard expansion) gets `cluster-admin` on that cluster. No other clusters are affected.
+The agent on the control node creates the bindings that are missing: when the cluster is created, and on a cluster that already exists, after the agent is updated or restarted. A binding that exists under one of these names is left as it is. If they cannot be created, the node gets a `cluster_access_error` event and the agent keeps trying.
+
+Every level can download the kubeconfig (`k8s:kubeconfig` is a `read` action). It holds no credentials: `kubectl` asks Nimbus for a token of the user's own. The same goes for `nimbus kubectl` (`k8s:kubectl`), which needs no direct connection to the cluster.
+
+Kubernetes reads the scopes from that token, which lasts up to one hour. A scope you remove stops working in the Nimbus API at once, but in `kubectl` only when the user's current token expires.
+
+A user whose token contains `nimbus:k8s:cls-abc123:admin` (from a direct scope, group scope, or wildcard expansion) gets `cluster-admin` on that cluster. No other clusters are affected. The permission `*` reaches the token as `admin`.
 
 ### Custom Kubernetes roles
 
-Beyond `admin` and `read`, you can define any permission word in Nimbus and map it to any Kubernetes `ClusterRole` or `Role` via `kubectl`. Nimbus emits the scope string as-is into the token's `groups` claim — K3s enforces whatever binding you create.
+Beyond `read`, `operate` and `admin`, you can define any permission word in Nimbus and map it to any Kubernetes `ClusterRole` or `Role` via `kubectl`. Nimbus emits the scope string as-is into the token's `groups` claim — K3s enforces whatever binding you create.
 
 **Example: give a team `devops` access with a restricted role**
 
@@ -348,6 +357,6 @@ The IAM page (`/iam`) has four tabs, each with its own link: **Users**, **Groups
 
 Scopes are shown as a table: one row per type and resource, with the permissions granted on it; the raw scope shows on hover. **Copy as JSON** copies them as a JSON list, the form `set-scopes --file` reads.
 
-Editing scopes (creating a user or group, or **Edit Scopes**) builds them from the catalog: type, then resource (all, or one by name), then level or action. The **JSON** switch shows the same list as JSON to edit or paste; while it is not a list of strings it says what is wrong and **Save** waits. Built-in groups cannot be edited.
+Editing scopes (creating a user or group, or **Edit Scopes**) builds them from the catalog: type, then resource (all, or one by name), then level or action. A registered `external:` scope is added the same way: **External (OIDC client)**, then the client, then its permission. The **JSON** switch shows the same list as JSON to edit or paste; while it is not a list of strings it says what is wrong and **Save** waits. Built-in groups cannot be edited.
 
 Every form has a link too: `/iam/users/create`, `/iam/groups/<id>/edit`, `/iam/users/<id>/edit-scopes`… and Ctrl+K finds users and groups by name.

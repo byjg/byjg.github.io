@@ -91,7 +91,7 @@ What goes into `groups` depends on the client:
   `nimbus:*` scopes are never sent.
 - **S3 console clients:** the client ID is the S3 instance ID (`s3-...`). Only the scopes
   `nimbus:s3:<that-id>:<perm>` count, and each is sent as the RustFS policy for `<perm>`:
-  `admin` → `consoleAdmin`, `readwrite` → `readwrite`, `read` → `readonly`. Admin users also get
+  `admin` → `consoleAdmin`, `operate` and `readwrite` → `readwrite`, `read` → `readonly`. Admin users also get
   the scopes of the built-in `admin` group. See [S3 Storage](../guides/s3-storage.md#console-sso-via-oidc-recommended).
 
 External scopes must be registered before they can be assigned:
@@ -131,15 +131,18 @@ K3s clusters are auto-configured with OIDC flags during creation:
 --oidc-ca-file=<ca-path>
 ```
 
-Two ClusterRoleBindings are applied to each cluster:
+Three ClusterRoleBindings are created on each cluster, where missing:
 
 | Binding | Group | ClusterRole |
 |---------|-------|-------------|
-| `nimbus-k8s-<clusterID>-admin` | `nimbus:k8s:<clusterID>:admin` | `cluster-admin` |
 | `nimbus-k8s-<clusterID>-read` | `nimbus:k8s:<clusterID>:read` | `view` |
+| `nimbus-k8s-<clusterID>-operate` | `nimbus:k8s:<clusterID>:operate` | `edit` |
+| `nimbus-k8s-<clusterID>-admin` | `nimbus:k8s:<clusterID>:admin` | `cluster-admin` |
 
 A wildcard scope such as `nimbus:k8s:*:admin` is expanded to every cluster ID when the token is
-issued, so it matches these bindings.
+issued, so it matches these bindings. The permission `*` is written as `admin`.
+
+Removing a scope takes effect in `kubectl` when the token already issued expires, up to one hour later.
 
 ### kubectl with OIDC
 
@@ -154,7 +157,7 @@ users:
       args: [iam, get-token, --exec-credential]
 ```
 
-kubectl automatically fetches a fresh 1-hour OIDC token on each API call.
+kubectl automatically fetches a fresh 1-hour OIDC token on each API call. A kubeconfig downloaded with a CLI context starts `args` with `--context <name>`: see [Several installations](../guides/kubernetes.md#several-installations).
 
 ## S3 (RustFS) Integration
 

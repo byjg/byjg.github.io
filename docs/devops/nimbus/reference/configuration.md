@@ -36,7 +36,7 @@ local_domain: "nimbus"
 | `admin_secret_key` | | Secret key used for initial bootstrap authentication |
 | `wireguard_subnet` | `10.106.103.0/24` | Subnet for WireGuard overlay IP allocation |
 | `local_domain` | `nimbus` | Domain suffix for service DNS (e.g., `web-1.prod.nimbus`) |
-| `kubeconfig_endpoint` | `public` | IP used in kubeconfig: `"public"`, `"overlay"`, or a specific IP/hostname |
+| `kubeconfig_endpoint` | `public` | IP used in kubeconfig: `"public"`, `"overlay"`, or a specific IP/hostname. A change applies to the next download, also for existing clusters |
 | `tls_cert` | | Path to TLS certificate (omit for auto-generated self-signed) |
 | `tls_key` | | Path to TLS private key |
 | `cors` | auto-detect | List of allowed CORS origins. If not set, allows any origin in the same /24 subnet as the server's local IPs |
@@ -100,7 +100,7 @@ To work with more than one installation, save each as a **context**: `nimbus --c
 
 ```json
 {
-  "api_url": "https://10.106.103.1:8443",
+  "api_url": "https://192.168.1.100:8443",
   "access_key": "NBUSxxxx",
   "secret_key": "yyyy",
   "tls_ca": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n"
@@ -109,7 +109,7 @@ To work with more than one installation, save each as a **context**: `nimbus --c
 
 | Field | Description |
 |-------|-------------|
-| `api_url` | API server URL (WireGuard IP) |
+| `api_url` | API server URL: the control plane's IP, or its WireGuard IP when that one is empty or a loopback address. Change it on import with `nimbus configure --from FILE --api-url URL` |
 | `access_key` | HMAC access key (from bootstrap or `iam key create`) |
 | `secret_key` | HMAC secret key |
 | `tls_ca` | CA certificate PEM (embedded, not a file path) |

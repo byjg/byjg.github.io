@@ -47,6 +47,25 @@ The most common reason is a Docker daemon that won't start on the node. The even
 nimbus swarm list
 ```
 
+## docker through Nimbus
+
+Run `docker` on the nodes of a swarm without SSH, and without a direct connection to them:
+
+```bash
+nimbus docker --swarm production -- service ls
+nimbus docker --swarm production -- service logs -f web
+nimbus docker --swarm production --node worker-1 -- ps
+nimbus docker --swarm production --node worker-1 -- exec -it 3f2a sh
+```
+
+Everything after `--` goes to the `docker` installed on your machine. It talks to the swarm's manager, or to the node given with `--node`, which must be in the swarm. Nimbus gives it a temporary socket that only your user can open, and removes it at the end. While the command runs, any other program of your user can use that socket too.
+
+- You need `admin` on the swarm: Docker gives full control of the node. See [Requests to a node's orchestrator](../concepts/security.md#requests-to-a-nodes-orchestrator).
+- The agent of that node must be of v0.12.0 or later (`nimbus node agent update NODE`) and connected.
+- Paths in `-v` and ports in `-p` are the node's, not your machine's.
+- What you create this way is not managed by Nimbus: see [Unmanaged resources](#unmanaged-resources).
+- A session ends after one hour with nothing sent either way, after 12 hours in any case, and within seconds when your access is removed. Each request is in the [audit log](../concepts/security.md#audit-log).
+
 ## Load balancer management
 
 If you didn't use `--lb` at creation time, you can manage the load balancer separately:
@@ -134,7 +153,7 @@ Press **Scan** to run it. The scan is manual rather than automatic because each 
 
 DockNimbus's own services are excluded: containers, the load balancer, local DNS, and every service belonging to a stack deployed through DockNimbus, including stacks whose services carry no DockNimbus label of their own.
 
-The panel is read-only. It shows you what is there; stopping it is still done through Docker.
+The panel is read-only. It shows you what is there; stopping it is still done through Docker, e.g. with [`nimbus docker`](#docker-through-nimbus).
 
 ## Delete a swarm
 

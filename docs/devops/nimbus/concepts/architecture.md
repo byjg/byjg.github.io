@@ -33,10 +33,11 @@ User --> nimbus CLI (HMAC/JWT) --> nimbus-api (control plane, TLS)
 
 Each agent gets a unique client certificate signed by the API's CA during the node join process. The agent's node ID is embedded in the certificate's CommonName. All agent-to-API traffic uses mutual TLS over WireGuard.
 
-The agent communicates through three endpoints:
+The agent communicates through these endpoints:
 - **POST /v1/internal/heartbeat** — periodic health reports with hardware metrics, plus the workload statuses (container and compose-stack state, running replica counts, error reasons) observed by the agent's Docker/Kubernetes watchers. Normally only what changed since the previous heartbeat is sent, so heartbeats stay small; every five minutes the agent sends every status instead. That full report is what corrects a status the API never applied — since the agent otherwise reports only changes, a status that was dropped would never be sent again on its own
 - **GET /v1/internal/tasks/`{nodeId}`** — poll for pending tasks to execute
 - **POST /v1/internal/tasks/`{taskId}`/result** — report task completion or failure
+- **GET /v1/internal/tunnel** — upgraded to a connection that stays open, through which the API reaches the Docker or K3s API of that node. The agent opens it, and opens it again when it drops
 
 ### CLI ↔ API (HMAC / JWT)
 
@@ -50,7 +51,7 @@ See [Networking](networking) for a detailed IP interaction map.
 
 ## Task Queue
 
-The API doesn't connect directly to nodes. Instead, it queues tasks (e.g., `swarm_init`, `k3s_install_server`, `setup_nfs_export`) which agents poll for and execute asynchronously. Task results are reported back via the API, which updates resource state accordingly.
+The API doesn't connect directly to nodes. For what it has to do on them, it queues tasks (e.g., `swarm_init`, `k3s_install_server`, `setup_nfs_export`) which agents poll for and execute asynchronously. Task results are reported back via the API, which updates resource state accordingly.
 
 ## State
 

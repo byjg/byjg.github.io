@@ -32,6 +32,7 @@ Used by agents. Requires mutual TLS with a valid client certificate. All but `/v
 | `GET`   | `/v1/internal/tasks/{nodeId}`        | Poll pending tasks |
 | `POST`  | `/v1/internal/tasks/{taskId}/result` | Report task result |
 | `GET`   | `/v1/internal/wireguard`             | The calling node's own WireGuard config and the API URL over WireGuard, from any address: how an agent repairs a tunnel that is down |
+| `GET`   | `/v1/internal/tunnel`                | Upgraded to the connection the API reaches the node's own Docker or K3s through: see [Requests to a node's orchestrator](../concepts/security.md#requests-to-a-nodes-orchestrator) |
 
 ## Nodes
 
@@ -121,9 +122,9 @@ To rename the machine itself, change its OS hostname on the node (`hostnamectl s
 
 ### Changing a node's IP
 
-`POST /v1/nodes/{id}/ip` takes at least one of `ip_address` or `interface`. `regenerate_cert` is accepted for the **control-plane node only** (`400` otherwise) and reissues the API server certificate for the new address, hot-swapping it without a restart.
+`POST /v1/nodes/{id}/ip` takes at least one of `ip_address` or `interface`. A new `ip_address` for the **control-plane node** also reissues the API server certificate to cover it, hot-swapping it without a restart. `regenerate_cert` does so even when the address is not new; it is accepted for that node only (`400` otherwise).
 
-The response is the updated node, plus a `certificate` object when a reissue was requested:
+The response is the updated node, plus a `certificate` object when the API certificate was reissued (or an `error` in it when that failed). When the API uses your own certificate (`tls_cert`), a `warning` says that it must cover the new address:
 
 ```json
 {
@@ -148,6 +149,8 @@ The IP change and the reissue are reported independently: if the certificate fai
 | `POST`   | `/v1/swarms/{id}/leave`   | Remove node from swarm |
 | `DELETE` | `/v1/swarms/{id}`         | Delete swarm (`202` while its nodes leave, `200` when already gone) |
 | `GET`    | `/v1/swarms/{id}/members` | List swarm members     |
+| `GET`, `HEAD`, `POST`, `PUT`, `DELETE` | `/v1/swarms/{id}/proxy/*` | Pass the request on to the Docker daemon of the swarm's manager (`admin` level). `409` when the node's agent is too old or the swarm has no manager, `503` when the agent is not connected |
+| `GET`, `HEAD`, `POST`, `PUT`, `DELETE` | `/v1/swarms/{id}/nodes/{nodeId}/proxy/*` | The same on another node of the swarm, by name or ID; `404` when it is not in it |
 | `POST`   | `/v1/swarms/{id}/lb`      | Deploy load balancer   |
 | `DELETE` | `/v1/swarms/{id}/lb`      | Remove load balancer   |
 | `POST`   | `/v1/swarms/{id}/lb/upgrade` | Move it to another EasyHAProxy image; body `{"version"}`, empty for the newest |
@@ -230,7 +233,8 @@ its cloud-init is stored encrypted and never returned.
 | `GET`    | `/v1/kubernetes/clusters`                         | List clusters              |
 | `GET`    | `/v1/kubernetes/clusters/{id}`                    | Get cluster                |
 | `DELETE` | `/v1/kubernetes/clusters/{id}`                    | Delete cluster             |
-| `GET`    | `/v1/kubernetes/clusters/{id}/kubeconfig`         | Get kubeconfig             |
+| `GET`    | `/v1/kubernetes/clusters/{id}/kubeconfig`         | Get kubeconfig (`read` level). `?context=NAME`: the CLI context `kubectl` gets its tokens from |
+| `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | `/v1/kubernetes/clusters/{id}/proxy/*` | Pass the request on to the cluster's own API, as the caller (`read` level; Kubernetes decides the rest). `409` when the node's agent is too old, `503` when it is not connected, `400` for `Impersonate-*` headers |
 | `POST`   | `/v1/kubernetes/clusters/{id}/nodes`              | Add worker node            |
 | `GET`    | `/v1/kubernetes/clusters/{id}/nodes`              | List cluster nodes         |
 | `DELETE` | `/v1/kubernetes/clusters/{id}/nodes/{nodeId}`     | Remove worker node         |
@@ -380,6 +384,14 @@ Sensitive fields (private key, password) are encrypted with the control plane's 
 | `POST`   | `/v1/iam/token`                                  | Get token (HMAC-authenticated)      | any           |
 | `GET`    | `/v1/iam/me`                                     | The caller, their groups and scopes | any           |
 | `POST`   | `/v1/iam/me/can`                                 | May the caller take these actions?  | any           |
+
+## Audit log
+
+| Method | Path        | Description                                                     | Scope         |
+|--------|-------------|-----------------------------------------------------------------|---------------|
+| `GET`  | `/v1/audit` | What users did on clusters and swarms, newest first             | administrator |
+
+Query parameters: `user` (ID or email), `resource` (cluster or swarm ID or name) and `limit` (default 100, at most 1000). An entry without `ended_at` is still open. See [Audit log](../concepts/security.md#audit-log).
 
 ## Cleanup
 

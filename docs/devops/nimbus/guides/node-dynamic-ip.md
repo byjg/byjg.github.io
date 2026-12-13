@@ -94,12 +94,12 @@ Run `update-ip` before the old IP becomes unreachable. The CP will push peer
 updates to all workers over the still-live tunnel:
 
 ```bash
-nimbus node set-ip --node <cp-node-id> --ip <new-cp-ip> --regenerate-cert
+nimbus node set-ip --node <cp-node-id> --ip <new-cp-ip>
 ```
 
-`--regenerate-cert` applies to the control-plane node only. It reissues the API
-server certificate so it covers the new address and swaps it in **without a
-restart**. The certificate authority is not touched, which matters:
+This also reissues the API server certificate so it covers the new address, and
+swaps it in **without a restart**. The same happens when the agent reports the
+change by itself. The certificate authority is not touched, which matters:
 
 - Every agent's client certificate was issued by that CA and keeps working.
 - Connection configs already downloaded (`nimbus configure --from ...`) embed the
@@ -110,9 +110,9 @@ restart**. The certificate authority is not touched, which matters:
   nimbus configure --from nimbus-config.json --api-url https://<new-cp-ip>:8443
   ```
 
-In the web dashboard the same option appears as **“Reissue the API certificate
-for the new address”** in the *Change IP Address* dialog. It is shown only for
-the control-plane node, and is pre-selected there.
+The *Change IP Address* dialog of the web dashboard does the same. A certificate
+of your own (`tls_cert`) is never replaced: make sure it covers the new address.
+To reissue the certificate without changing the address, add `--regenerate-cert`.
 
 The dashboard has its own certificate (`gui.crt`) with the same problem. It is
 checked and reissued when `nimbus-gui` restarts, so no separate step is needed —
@@ -120,7 +120,7 @@ but until then the browser will warn about the CP's new address.
 
 > **Never delete `ca.crt` or `ca.key` to force a new certificate.** The CA is the
 > root of trust for every node certificate it has issued; replacing it locks
-> every agent out of the mesh. `--regenerate-cert` — and a service restart —
+> every agent out of the mesh. Changing the IP — and a service restart —
 > reissue only `server.crt`/`gui.crt` and their keys, leaving the CA untouched.
 > Never delete `secrets.key` either: it encrypts the secrets in the database
 > (see [Secrets at rest](../concepts/security.md#secrets-at-rest)).
@@ -170,7 +170,7 @@ change, redistribute configs to all nodes, and reissue the API certificate for
 the new address:
 
 ```bash
-nimbus node set-ip --node <cp-node-id> --ip <new-cp-ip> --regenerate-cert
+nimbus node set-ip --node <cp-node-id> --ip <new-cp-ip>
 ```
 
 ---

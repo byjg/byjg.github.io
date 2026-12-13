@@ -86,7 +86,9 @@ The **kubeconfig endpoint** (what `kubectl` connects to) is configurable via `ku
 - `"overlay"` — WireGuard IP, only works from other nodes
 - `"<ip>"` — a specific IP or hostname (e.g., a load balancer)
 
-The K3s TLS certificate includes both the overlay IP and the kubeconfig endpoint IP via `--tls-san`, so the cert is valid for both internal and external access.
+The K3s TLS certificate includes the overlay IP and the kubeconfig endpoint IP the cluster was created with, via `--tls-san`, so the cert is valid for both internal and external access. When the endpoint changes later, the kubeconfig has the new address and checks the certificate against the overlay IP (`tls-server-name`), so K3s needs no restart.
+
+The **API key JSON** (`nimbus configure --from`) also has an address for use outside the overlay: the control plane's node IP, or its overlay IP when the node IP is empty or a loopback address. The API certificate covers both.
 
 | Where | IP Used | Who Connects | Notes |
 |---|---|---|---|

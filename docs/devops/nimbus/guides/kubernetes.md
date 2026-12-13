@@ -35,6 +35,43 @@ The kubeconfig endpoint is configurable via `kubeconfig_endpoint` in the API ser
 - `"overlay"` — uses the WireGuard IP (only reachable from other nodes)
 - `"<ip>"` — a specific IP or hostname
 
+The address is worked out at each download, so a change of `kubeconfig_endpoint` or of the control node's IP applies to existing clusters: download the kubeconfig again. For an address the K3s certificate does not carry, the file sets `tls-server-name` to the node's WireGuard IP, which it does. `nimbus k8s list` and the dashboard show the same address.
+
+### Several installations
+
+`kubectl` gets its token by running the `nimbus` CLI, which needs to know the [context](../reference/configuration.md#cli-nimbusconfigjson) of the installation the cluster belongs to. Download the kubeconfig with that context:
+
+```bash
+nimbus --context prod k8s kubeconfig --name dev-k8s > ~/.kube/prod-dev-k8s.yaml
+```
+
+`kubectl` then runs `nimbus --context prod iam get-token --exec-credential`, and the names in the file start with the context (`prod-dev-k8s`), so files from several installations can be merged:
+
+```bash
+export KUBECONFIG=~/.kube/prod-dev-k8s.yaml:~/.kube/staging-dev-k8s.yaml
+kubectl config use-context prod-dev-k8s
+```
+
+The dashboard asks for the context before the download. Without one, the kubeconfig uses the CLI's default context.
+
+## kubectl through Nimbus
+
+With a kubeconfig, `kubectl` connects straight to port 6443 of the control node. When your machine cannot reach it, go through the Nimbus API instead:
+
+```bash
+nimbus kubectl --cluster dev-k8s -- get pods -A
+nimbus kubectl --cluster dev-k8s -- logs -f web-0
+nimbus kubectl --cluster dev-k8s -- exec -it web-0 -- sh
+nimbus kubectl --cluster dev-k8s -- port-forward svc/web 8080:80
+```
+
+Everything after `--` goes to the `kubectl` installed on your machine. It needs no kubeconfig of yours: Nimbus gives it a temporary one, with no credentials in it, and removes it at the end.
+
+- You need at least `read` on the cluster. What you can do there is up to the Kubernetes role of your level: see [Access control](#access-control-oidc). A custom permission word works too, next to `read`.
+- The agent of the control node must be of v0.12.0 or later (`nimbus node agent update NODE`) and connected.
+- `--as` is refused.
+- A session ends after one hour with nothing sent either way, after 12 hours in any case, and within seconds when your access is removed or reduced. Each request is in the [audit log](../concepts/security.md#audit-log).
+
 ## Add and remove nodes
 
 ```bash
@@ -167,12 +204,13 @@ The panel is read-only. It shows you what is there; removing it is still done th
 
 ## Access control (OIDC)
 
-Nimbus acts as an OIDC provider for K3s. When a cluster is created, two `ClusterRoleBindings` are automatically created:
+Nimbus acts as an OIDC provider for K3s. Each level on a cluster has its `ClusterRoleBinding`, which Nimbus creates:
 
-| OIDC group                      | Kubernetes role |
-|---------------------------------|-----------------|
-| `nimbus:k8s:<cluster-id>:admin` | `cluster-admin` |
-| `nimbus:k8s:<cluster-id>:read`  | `view`          |
+| OIDC group                        | Kubernetes role |
+|-----------------------------------|-----------------|
+| `nimbus:k8s:<cluster-id>:read`    | `view`          |
+| `nimbus:k8s:<cluster-id>:operate` | `edit`, which can read Secrets |
+| `nimbus:k8s:<cluster-id>:admin`   | `cluster-admin` |
 
 Users and groups in Nimbus IAM are granted access by assigning the corresponding ARN scope. Wildcard scopes (`nimbus:k8s:*:admin`) are expanded at token issuance time to all live clusters.
 
@@ -180,7 +218,7 @@ See [Users & Access Management](./iam.md#kubernetes-access) for how to assign sc
 
 ### Custom roles
 
-You can use any permission word beyond `admin` and `read` — for example `devops`, `ci`, `readonly-ops`. The scope format `nimbus:k8s:<cluster-id>:<permission>` is validated by Nimbus as: type must be `k8s`, cluster ID must exist, permission is free-form. The binding between that permission word and a Kubernetes role is created with `kubectl`:
+You can use any permission word beyond `read`, `operate` and `admin` — for example `devops`, `ci`, `readonly-ops`. The scope format `nimbus:k8s:<cluster-id>:<permission>` is validated by Nimbus as: type must be `k8s`, cluster ID must exist, permission is free-form. The binding between that permission word and a Kubernetes role is created with `kubectl`:
 
 ```bash
 # 1. Create a group in Nimbus with the custom scope
