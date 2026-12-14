@@ -246,9 +246,11 @@ its cloud-init is stored encrypted and never returned.
 | `DELETE` | `/v1/kubernetes/clusters/{id}`                    | Delete cluster             |
 | `GET`    | `/v1/kubernetes/clusters/{id}/kubeconfig`         | Get kubeconfig (`read` level). `?context=NAME`: the CLI context `kubectl` gets its tokens from |
 | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | `/v1/kubernetes/clusters/{id}/proxy/*` | Pass the request on to the cluster's own API, as the caller (`read` level; Kubernetes decides the rest). `409` when the node's agent is too old, `503` when it is not connected, `400` for `Impersonate-*` headers |
-| `POST`   | `/v1/kubernetes/clusters/{id}/nodes`              | Add worker node            |
+| `POST`   | `/v1/kubernetes/clusters/{id}/nodes`              | Add worker node. It gets the K3s version the cluster runs; `409` while that is not known, because the control node's agent is too old |
 | `GET`    | `/v1/kubernetes/clusters/{id}/nodes`              | List cluster nodes         |
 | `DELETE` | `/v1/kubernetes/clusters/{id}/nodes/{nodeId}`     | Remove worker node         |
+| `POST`   | `/v1/kubernetes/clusters/{id}/nodes/{nodeId}/promote` | Make a worker a control-plane node (HA clusters). `409` while a node of the cluster is being removed, promoted or demoted |
+| `POST`   | `/v1/kubernetes/clusters/{id}/nodes/{nodeId}/demote` | Make it a worker again; `409` as above |
 | `POST`   | `/v1/kubernetes/clusters/{id}/lb`                 | Deploy EasyHAProxy on the cluster |
 | `DELETE` | `/v1/kubernetes/clusters/{id}/lb`                 | Remove it                  |
 | `POST`   | `/v1/kubernetes/clusters/{id}/lb/upgrade`         | Move it to another release; body `{"version", "chart_version"}`, empty for the newest |

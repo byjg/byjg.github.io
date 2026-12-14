@@ -8,6 +8,8 @@ title: "Kubernetes Clusters (K3s)"
 
 DockNimbus deploys lightweight Kubernetes clusters using K3s. The first node becomes the control plane; additional nodes join as agents.
 
+Every node downloads K3s from its GitHub release and installs it only if it has the published checksum. A new cluster gets the version fixed in this version of Nimbus. A node that joins later gets the version its control node runs, so the cluster does not mix versions.
+
 ## Create a cluster
 
 ```bash
@@ -91,6 +93,8 @@ In HA clusters (created with `--ha`), worker nodes can be promoted to control pl
 nimbus k8s promote --cluster CLUSTER_ID --node NODE_ID
 nimbus k8s demote --cluster CLUSTER_ID --node NODE_ID
 ```
+
+The node is first drained and taken out of the cluster, then reinstalled in its new role, with the same K3s version. Its pods move to other nodes. If it cannot be drained within two minutes, for example because of a PodDisruptionBudget, it stays as it was and the cluster shows the error. One node changes at a time: while one does, another is refused (`409`).
 
 ## Attach NFS volumes
 

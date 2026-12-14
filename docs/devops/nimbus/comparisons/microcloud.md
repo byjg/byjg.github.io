@@ -11,7 +11,7 @@ Both target small-scale, multi-node self-hosted infrastructure, making this one 
 | **Container model** | Application containers (OCI) | System containers (full OS with init) |
 | **Cluster setup** | Central API + SSH-based node provisioning | Interactive `microcloud init` across nodes |
 | **Minimum nodes** | 1 | 3 (for Ceph quorum) |
-| **Networking** | WireGuard mesh VPN, EasyHAProxy, dnsmasq | OVN (full SDN: virtual switches, routers, ACLs) |
+| **Networking** | WireGuard mesh VPN, EasyHAProxy, CoreDNS | OVN (full SDN: virtual switches, routers, ACLs) |
 | **Storage** | NFS volumes, RustFS S3 | Ceph (distributed, replicated block/object storage) |
 | **Storage resilience** | Single NFS server (no replication) | Ceph replication across nodes (survives node loss) |
 | **IaC** | Built-in YAML manifests with drift detection | Not built-in — Terraform provider or cloud-init |

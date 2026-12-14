@@ -10,7 +10,7 @@ Both manage Kubernetes clusters, but from very different angles:
 | **Cluster creation** | K3s + Docker Swarm via CLI/manifest | RKE, RKE2, K3s, imported clusters, cloud-hosted (EKS/GKE/AKS) |
 | **Node provisioning** | Built-in via SSH (installs agent, Docker, WireGuard) | Node drivers for cloud providers; manual for bare metal |
 | **Non-K8s workloads** | Docker Swarm services, Compose stacks | Kubernetes only |
-| **Networking** | WireGuard mesh, EasyHAProxy, dnsmasq | Delegates to CNI (Canal, Calico, Cilium) |
+| **Networking** | WireGuard mesh, EasyHAProxy, CoreDNS | Delegates to CNI (Canal, Calico, Cilium) |
 | **Storage** | NFS volumes, RustFS S3 built-in | Longhorn (optional), CSI drivers |
 | **IaC** | Built-in YAML manifests (full stack) | Not built-in — use Terraform provider or Fleet |
 | **GitOps** | Not included | Fleet (built-in), integrates with ArgoCD |

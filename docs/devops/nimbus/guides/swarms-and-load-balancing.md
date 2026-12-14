@@ -133,13 +133,13 @@ nimbus gateway status
 
 ## Local DNS
 
-Configure your workstation to resolve swarm domains (e.g., `web-1.production.nimbus`) via dnsmasq running on the swarm manager:
+Configure your workstation to resolve swarm domains (e.g., `web-1.production.nimbus`) via CoreDNS running on the swarm manager:
 
 ```bash
 sudo nimbus dns create
 ```
 
-This configures `systemd-resolved` to forward queries for swarm domains to the manager node's dnsmasq. To remove:
+This configures `systemd-resolved` to forward queries for swarm domains to the manager node's CoreDNS. To remove:
 
 ```bash
 sudo nimbus dns delete

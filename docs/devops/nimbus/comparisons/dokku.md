@@ -9,7 +9,7 @@ Both simplify self-hosted deployments, but at completely different levels:
 | **Abstraction** | Infrastructure-level (nodes, clusters, networking) | App-level (just push code, platform handles the rest) |
 | **Multi-node** | Built-in (multi-node clusters) | Single-node only (no clustering) |
 | **Node provisioning** | Automated via SSH | Not applicable — runs on one server |
-| **Networking** | WireGuard mesh, EasyHAProxy, dnsmasq | Nginx reverse proxy, Let's Encrypt built-in |
+| **Networking** | WireGuard mesh, EasyHAProxy, CoreDNS | Nginx reverse proxy, Let's Encrypt built-in |
 | **Storage** | NFS volumes, RustFS S3 | Plugin-based (postgres, redis, etc. as services) |
 | **Databases** | Not included (deploy as containers) | First-class plugins (postgres, mysql, redis, mongo) |
 | **SSL/TLS** | Self-signed or custom certs | Automatic Let's Encrypt |

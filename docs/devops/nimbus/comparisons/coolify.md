@@ -10,7 +10,7 @@ Coolify is the modern self-hosted PaaS that's been gaining a lot of traction:
 | **Scope** | Full stack: node provisioning → networking → workloads | App deployment + managed services on servers |
 | **Multi-node** | Full multi-node clusters with WireGuard mesh | Multi-server via SSH (no clustering) |
 | **Node provisioning** | Automated via SSH (installs agent, Docker, WireGuard) | Connects to servers via SSH (installs Docker) |
-| **Networking** | WireGuard mesh VPN, EasyHAProxy, dnsmasq | Traefik reverse proxy, automatic SSL |
+| **Networking** | WireGuard mesh VPN, EasyHAProxy, CoreDNS | Traefik reverse proxy, automatic SSL |
 | **SSL/TLS** | Self-signed or custom certs | Automatic Let's Encrypt |
 | **Storage** | NFS volumes, RustFS S3 built-in | Docker volumes, S3 backups |
 | **Databases** | Deploy as containers manually | One-click managed databases (Postgres, MySQL, Redis, MongoDB, etc.) |

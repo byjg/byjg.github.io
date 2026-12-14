@@ -8,7 +8,7 @@ The closest architectural peer — both are lightweight orchestrators, but with 
 | **Workloads** | Docker containers, K3s pods, Compose stacks | Containers, VMs, binaries, Java, raw exec |
 | **Scope** | Full stack (node provisioning → workloads) | Orchestration only (assumes nodes exist) |
 | **Node provisioning** | Built-in via SSH | Not included — needs Packer, Terraform, etc. |
-| **Networking** | WireGuard mesh, EasyHAProxy, dnsmasq | Consul Connect (service mesh), no built-in LB |
+| **Networking** | WireGuard mesh, EasyHAProxy, CoreDNS | Consul Connect (service mesh), no built-in LB |
 | **Service discovery** | Built-in DNS | Requires Consul (separate tool) |
 | **Secrets** | Not included | Requires Vault (separate tool) |
 | **Storage** | NFS volumes, RustFS S3 built-in | CSI plugins, host volumes |

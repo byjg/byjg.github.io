@@ -10,7 +10,7 @@ Similar to the Dokku comparison but CapRover adds clustering and a web UI:
 | **Deploy model** | Docker images via CLI/manifest | Web UI upload, `git push`, Dockerfile, or image |
 | **Multi-node** | Full multi-node with WireGuard mesh | Multi-node via Docker Swarm (manual join) |
 | **Node provisioning** | Automated via SSH (installs everything) | Manual — install Docker + join Swarm yourself |
-| **Networking** | WireGuard mesh, EasyHAProxy, dnsmasq | Docker Swarm overlay, Nginx, Let's Encrypt |
+| **Networking** | WireGuard mesh, EasyHAProxy, CoreDNS | Docker Swarm overlay, Nginx, Let's Encrypt |
 | **SSL/TLS** | Self-signed or custom certs | Automatic Let's Encrypt (one-click) |
 | **Storage** | NFS volumes, RustFS S3 built-in | Docker volumes only |
 | **Kubernetes** | K3s clusters built-in | Not supported |

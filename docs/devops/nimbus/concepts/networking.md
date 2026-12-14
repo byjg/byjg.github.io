@@ -17,7 +17,7 @@ Public IPs are only used where traffic **must** originate or terminate outside t
 ```
 Developer machine (not on WireGuard)
     |
-    |  DNS query -> dnsmasq returns PUBLIC IP
+    |  DNS query -> CoreDNS returns PUBLIC IP
     |  HTTP :80  -> EasyHAProxy (binds 0.0.0.0)
     |
     v
@@ -65,7 +65,7 @@ All Docker Swarm communication (gossip protocol, Raft consensus, service mesh, o
 | `swarm init --advertise-addr` | **OVERLAY** | Swarm nodes (gossip, Raft on :2377) | All swarm mesh traffic uses this address |
 | `swarm join` manager IP | **OVERLAY** | Worker nodes joining swarm | `docker swarm join overlay:2377` |
 | `setup_local_dns` manager IP | **OVERLAY** | Agent nodes (DNS on swarm nodes) | Nodes are on WireGuard, so overlay is reachable |
-| `deploy_swarm_dnsmasq` response IP | **PUBLIC** | External host/developer machine | Host is NOT on WireGuard, needs public IP |
+| `deploy_lb` response IP | **PUBLIC** | External host/developer machine | Host is NOT on WireGuard, needs public IP |
 
 ### Docker Swarm — Exposed Ports
 
@@ -75,7 +75,7 @@ Published ports (`-p`) bind on `0.0.0.0` (all interfaces), so they are reachable
 |---|---|---|---|
 | EasyHAProxy `-p 80:80` | `0.0.0.0:80` | External clients via public IP | HTTP load balancer |
 | EasyHAProxy `-p 443:443` | `0.0.0.0:443` | External clients via public IP | HTTPS load balancer |
-| dnsmasq `-p 5053:53` | `0.0.0.0:5053` | DNS queries (via iptables DNAT) | Wildcard DNS for swarm domains |
+| CoreDNS `-p 5053:5353` | `0.0.0.0:5053` | DNS queries (via iptables DNAT) | Wildcard DNS for swarm domains |
 
 ## Kubernetes (K3s)
 
@@ -132,12 +132,12 @@ The exception is a volume given [public access](../guides/volumes.md#public-acce
 
 ## CLI DNS Setup (host machine)
 
-The host machine running `nimbus dns create` is **not** on the WireGuard network, so it must use the public IP to reach dnsmasq on the manager node.
+The host machine running `nimbus dns create` is **not** on the WireGuard network, so it must use the public IP to reach CoreDNS on the manager node.
 
 | Where | IP Used | Who Connects | Notes |
 |---|---|---|---|
 | `resolvectl dns` target | **PUBLIC** | Host's systemd-resolved | Host is not on WireGuard |
-| iptables DNAT `53->5053` | **PUBLIC** | Host DNS queries | Redirects to dnsmasq |
+| iptables DNAT `53->5053` | **PUBLIC** | Host DNS queries | Redirects to CoreDNS |
 
 ## Agent Registration
 
@@ -152,5 +152,5 @@ The host machine running `nimbus dns create` is **not** on the WireGuard network
 | Traffic Type | IP Type | Encrypted? | Examples |
 |---|---|---|---|
 | Node-to-node | **OVERLAY** | Yes (WireGuard) | Swarm gossip/Raft, K3s API/kubelet, NFS mounts, S3, agent-side DNS |
-| External-facing | **PUBLIC** | No (plain) | WG endpoints, dnsmasq responses, Cloudflare, CLI DNS, agent registration |
-| Published ports | **0.0.0.0** | No (plain) | EasyHAProxy :80/:443, dnsmasq :5053 |
+| External-facing | **PUBLIC** | No (plain) | WG endpoints, CoreDNS responses, Cloudflare, CLI DNS, agent registration |
+| Published ports | **0.0.0.0** | No (plain) | EasyHAProxy :80/:443, CoreDNS :5053 |
