@@ -91,16 +91,25 @@ CLI requests are signed using HMAC-SHA256. Each request includes:
 
 API key pairs are generated during `nimbus bootstrap` (for the admin user) or via `nimbus iam key create`.
 
+### API key limits
+
+- **Expiry** (`--expires`, optional): the key is refused after that day. Without it, it does not expire.
+- **Allowed addresses** (`--allowed-ip`, optional): the key is refused from any other address. It is the address the control plane sees: the browser's through the Nimbus web UI, but that of any other proxy or NAT in between.
+- **Last use**: when and from where, shown by `nimbus iam key list` and the web UI, to find the keys nobody uses. It is written at most once a minute.
+- **A key cannot create another key** for a user who has a password: that also takes the password, which the CLI asks for, so a stolen key leaves no other behind once deleted. Creating a user, adding one to the `admin` group, and setting another user's password take it too. A user without a password, such as the administrator `nimbus bootstrap` creates, can: set a password to close this.
+
+The limits also apply to the tokens issued to the key, on the Nimbus API. They are set when the key is created; to change them, create another key. K3s checks tokens by itself: connected directly to a cluster, a token works from any address for its hour.
+
 ## JWT Authentication
 
 As an alternative to HMAC, users can authenticate with username and password:
 
 ```bash
 # Set a password
-nimbus iam user set-password --user-id USER_ID --password <password>
+nimbus iam user set-password --user-id USER_ID
 
 # Login to get a JWT token
-nimbus iam login --email admin@example.com --password <password>
+nimbus iam login --email admin@example.com
 
 # Use the token (automatically set via NIMBUS_TOKEN env var)
 export NIMBUS_TOKEN=<token>
@@ -182,7 +191,16 @@ The agent must be of v0.12.0 or later: update it with `nimbus node agent update 
 
 ### Audit log
 
-Every request passed on this way is recorded before it is sent, and refused if it cannot be: the user, the cluster or swarm, the node, the method and path, the address it came from, when it started and ended, the status it got, and why Nimbus ended it, if it did. Interactive ones are marked, e.g. `exec`.
+The audit log has:
+
+- **every request that changes something**, refused ones included: who, with which API key, from which address, the action, the resource and the status. If it cannot be recorded, it is not done. What the API does on a user's behalf, such as for a manifest, is there too, as coming from `the API, for manifest:apply`
+- **every password check**, right (`200`) or wrong (`401`): signing in, or confirming a change. For an account that does not exist, what was typed is not kept, and at most 60 at once and one a minute after that are recorded. Attempts refused for [guessing too much](#password-guessing) are only in the API's own log
+- nodes that join, and the creation of the first administrator
+- **what users do on clusters and swarms** with `nimbus kubectl` and `nimbus docker`, reading included
+
+Reading in Nimbus itself is not recorded, nor are requests without a valid signature or token, which are in the API's own log.
+
+Every request passed on to a cluster or swarm is recorded before it is sent, and refused if it cannot be: the user, the cluster or swarm, the node, the method and path, the address it came from, when it started and ended, the status it got, and why Nimbus ended it, if it did. Interactive ones are marked, e.g. `exec`.
 
 Request and answer bodies are never recorded, and neither is the query string, which holds the command of an `exec` or the arguments of a build. The API's own log leaves out that query too. Entries are kept for 90 days after they end. Administrators read them with `nimbus audit list`.
 

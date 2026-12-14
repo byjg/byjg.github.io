@@ -370,18 +370,18 @@ Sensitive fields (private key, password) are encrypted with the control plane's 
 | Method   | Path                                             | Description                         | Who           |
 |----------|--------------------------------------------------|-------------------------------------|---------------|
 | `GET`    | `/v1/iam/users`                                  | List users                          | admin         |
-| `POST`   | `/v1/iam/users`                                  | Create user                         | admin         |
+| `POST`   | `/v1/iam/users`                                  | Create user. `current_password` as for an API key below | admin         |
 | `PATCH`  | `/v1/iam/users/{id}`                             | Update email or name                | admin         |
 | `DELETE` | `/v1/iam/users/{id}`                             | Delete user                         | admin         |
 | `PATCH`  | `/v1/iam/users/{id}/scopes`                      | Replace a user's scopes             | admin         |
-| `GET`    | `/v1/iam/users/{id}/keys`                        | List API keys                       | self or admin |
-| `POST`   | `/v1/iam/users/{id}/keys`                        | Generate API key pair               | self or admin |
+| `GET`    | `/v1/iam/users/{id}/keys`                        | List API keys, with `expires_at`, `allowed_ips`, `last_used_at` and `last_used_ip` where they apply | self or admin |
+| `POST`   | `/v1/iam/users/{id}/keys`                        | Generate API key pair. Optional: `expires_at`, `allowed_ips` (IP addresses and networks), and `current_password`, the caller's, needed when the request is made with an API key and the caller has a password. Without it: `403` with `data.current_password_needed: true`, which does not count as a wrong password | self or admin |
 | `DELETE` | `/v1/iam/users/{id}/keys/{keyId}`                | Delete API key (`404` if not the user's) | self or admin |
 | `GET`    | `/v1/iam/users/{id}/refresh-tokens`              | List active refresh tokens          | self or admin |
 | `DELETE` | `/v1/iam/users/{id}/refresh-tokens/{tokenId}`    | Revoke a refresh token (`404` if not the user's) | self or admin |
-| `POST`   | `/v1/iam/users/{id}/password`                    | Set password and end the user's sessions. Your own needs `current_password`, and answers with a new token | self or admin |
+| `POST`   | `/v1/iam/users/{id}/password`                    | Set password and end the user's sessions. Your own needs `current_password`, and answers with a new token. Another user's takes it as for an API key above | self or admin |
 | `GET`    | `/v1/iam/users/{id}/groups`                      | List a user's groups                | self or admin |
-| `POST`   | `/v1/iam/users/{id}/groups`                      | Add a user to a group               | admin         |
+| `POST`   | `/v1/iam/users/{id}/groups`                      | Add a user to a group (`group_id`). The `admin` group takes `current_password` as for an API key above | admin         |
 | `DELETE` | `/v1/iam/users/{id}/groups/{groupId}`            | Remove a user from a group          | admin         |
 | `GET`    | `/v1/iam/groups`                                 | List groups                         | admin         |
 | `POST`   | `/v1/iam/groups`                                 | Create group                        | admin         |
@@ -404,9 +404,9 @@ Sensitive fields (private key, password) are encrypted with the control plane's 
 
 | Method | Path        | Description                                                     | Scope         |
 |--------|-------------|-----------------------------------------------------------------|---------------|
-| `GET`  | `/v1/audit` | What users did on clusters and swarms, newest first             | administrator |
+| `GET`  | `/v1/audit` | What was changed, by whom, and who signed in, newest first | administrator |
 
-Query parameters: `user` (ID or email), `resource` (cluster or swarm ID or name) and `limit` (default 100, at most 1000). An entry without `ended_at` is still open. See [Audit log](../concepts/security.md#audit-log).
+Query parameters: `user` (ID or email), `resource` (ID or name) and `limit` (default 100, at most 1000). An entry without `ended_at` is still open. See [Audit log](../concepts/security.md#audit-log).
 
 ## Cleanup
 

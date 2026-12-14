@@ -42,17 +42,29 @@ nimbus iam key create --user-id USER_ID
 
 Returns an access key and secret key for HMAC authentication.
 
+A key works until it is revoked, from any address, unless you limit it:
+
+```bash
+nimbus iam key create --user-id USER_ID --expires 2027-12-31 --allowed-ip 203.0.113.7 --allowed-ip 10.0.0.0/24
+```
+
+`nimbus iam key list` shows the limits, and when and from where each key was last used. See [API keys](../concepts/security.md#api-key-limits) for the details.
+
 ### Password and JWT login
 
 ```bash
 # Set a password
-nimbus iam user set-password --user-id USER_ID --password <password>
+nimbus iam user set-password --user-id USER_ID
 
 # Login and get a JWT token
-nimbus iam login --email developer@example.com --password <password>
+nimbus iam login --email developer@example.com
 ```
 
-JWT tokens are valid for 1 hour. Setting a password ends the user's sessions, also those of apps they signed in to once the app renews them. Changing your own takes the current one, with `--current-password`.
+Both ask for the password without showing it; scripts pass it with `--password-stdin` ([details](../reference/cli.md#passwords)).
+
+JWT tokens are valid for 1 hour. Setting a password ends the user's sessions, also those of apps they signed in to once the app renews them. Changing your own takes the current one.
+
+While the CLI signs in with an API key, it also asks for **your** password, if you have one, to create a user or an API key, to set another user's password, or to add someone to the `admin` group. Scripts pass it with `--current-password-stdin`.
 
 ### Get a token via HMAC
 

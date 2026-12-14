@@ -531,8 +531,21 @@ Upgrading needs an agent that knows the `upgrade_lb` task: update the swarm mana
 | Subcommand  | Description               | Key Flags                                     |
 |-------------|---------------------------|-----------------------------------------------|
 | `get-token` | Get JWT token (HMAC auth) |                                               |
-| `login`     | Login with password       | `--email` (required), `--password` (required) |
+| `login`     | Login with password       | `--email` (required), `--password` |
 | `whoami`    | Who you are signed in as, your groups and every scope you hold | |
+
+#### Passwords
+
+The `iam` commands ask for a password they need, without showing it. In a script, where there is nobody to ask, pass it on stdin with the same flag ending in `-stdin`:
+
+```bash
+nimbus iam login --email you@example.com --password-stdin < password.txt
+nimbus iam user create --email dev@example.com --current-password-stdin < my-password.txt
+```
+
+`--password` and `--current-password` also take it directly, but then it stays in your shell history. Stdin holds one password: a script that gives `set-password` both passes the other one as a flag.
+
+`--current-password` is **your own** password, never that of the user you are changing. It is needed only when the CLI signs in with an API key and you have a password, or to change your own password.
 
 `login`, `get-token` and `whoami` act on whoever runs the command rather than on a resource, so they stay at the top. Everything else is grouped by the thing it manages.
 
@@ -542,11 +555,11 @@ Managing users, groups, scopes and clients needs an administrator. A user can ma
 
 | Subcommand     | Description               | Key Flags                                       |
 |----------------|---------------------------|--------------------------------------------------|
-| `create`       | Create a user             | `--email` (required), `--name`, `--admin`        |
+| `create`       | Create a user             | `--email` (required), `--name`, `--admin`, `--current-password` |
 | `list`         | List users                |                                                  |
 | `update`       | Update email or name      | `<user-id>` (arg), `--email`, `--name`           |
 | `delete`       | Delete a user             | `<user-id>` (arg)                                |
-| `set-password` | Set user password and end the user's sessions | `--user-id` (required), `--password` (required), `--current-password` (to change your own) |
+| `set-password` | Set user password and end the user's sessions | `--user-id` (required), `--password` (the new one), `--current-password` |
 | `set-scopes`   | Replace a user's direct scopes | `--user` (required), `--scope` (repeatable) **or** `--file` |
 | `scopes`       | Print a user's direct scopes as a JSON list | `--user` (required)          |
 
@@ -554,8 +567,8 @@ Managing users, groups, scopes and clients needs an administrator. A user can ma
 
 | Subcommand | Description           | Key Flags                 |
 |------------|-----------------------|---------------------------|
-| `create`   | Generate API key pair | `--user-id` (required)    |
-| `list`     | List a user's keys    | `--user-id` (required)    |
+| `create`   | Generate API key pair | `--user-id` (required), `--expires` (last day, `YYYY-MM-DD`), `--allowed-ip` (address or network, repeatable), `--current-password` |
+| `list`     | List a user's keys, their limits and last use | `--user-id` (required)    |
 | `revoke`   | Revoke an API key     | `--user-id` (required), `--key-id` (required) |
 
 ### nimbus iam group
@@ -616,14 +629,14 @@ nimbus iam client delete oac-abc123
 | Subcommand | Description                   | Key Flags                                |
 |------------|-------------------------------|------------------------------------------|
 | `list`     | List a user's groups          | `--user` (required)                      |
-| `add`      | Add user to a group           | `--user` (required), `--group` (required)|
+| `add`      | Add user to a group           | `--user` (required), `--group` (required), `--current-password` (for the `admin` group) |
 | `remove`   | Remove user from a group      | `--user` (required), `--group` (required)|
 
 ## nimbus audit
 
 | Subcommand | Description                                                                  | Key Flags                         |
 |------------|------------------------------------------------------------------------------|-----------------------------------|
-| `list`     | What users did on clusters and swarms, newest first (administrators only)    | `--user`, `--resource`, `--limit` |
+| `list`     | What was changed, by whom, and who signed in, newest first (administrators only) | `--user`, `--resource`, `--limit` |
 
 See [Audit log](../concepts/security.md#audit-log) for what is recorded.
 
