@@ -90,4 +90,4 @@ See the [Quick Start guide](getting-started/quick-start) for the full walkthroug
 
 ## Current Release
 
-v0.12.0
+v0.13.0
