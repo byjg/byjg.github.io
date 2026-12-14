@@ -106,7 +106,7 @@ nimbus volume list   --cluster CLUSTER_ID
 nimbus volume detach VOL_ID --cluster CLUSTER_ID
 ```
 
-This installs `nfs-common` on all cluster nodes and creates the PV/PVC resources. The claim is named `nfs-<volume>`, which is what a manifest mounts. Until a volume is attached that claim does not exist, and a manifest mounting it applies cleanly and then never schedules.
+This [opens the volume](volumes.md#swarms-and-clusters) to the cluster, installs `nfs-common` on all its nodes and creates the PV/PVC resources. The claim is named `nfs-<volume>`, which is what a manifest mounts. Until a volume is attached that claim does not exist, and a manifest mounting it applies cleanly and then never schedules.
 
 ## Deploy containers to K8s
 

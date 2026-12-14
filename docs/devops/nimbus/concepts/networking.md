@@ -107,7 +107,7 @@ The **API key JSON** (`nimbus configure --from`) also has an address for use out
 
 ## NFS Volumes
 
-NFS traffic between nodes uses the **WireGuard overlay**, so volume data is encrypted in transit.
+NFS traffic between nodes uses the **WireGuard overlay**, so volume data is encrypted in transit. The export names the overlay address of each node of the [swarms and clusters](../guides/volumes.md#swarms-and-clusters) the volume is open to, or the overlay's whole network for a volume open to all nodes.
 
 The exception is a volume given [public access](../guides/volumes.md#public-access): it is also exported to the CIDRs listed, over the node's public interface, unencrypted and root-squashed. Nimbus does not open `2049/tcp` for them; the firewall in front of the node must.
 

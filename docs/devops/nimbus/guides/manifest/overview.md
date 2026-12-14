@@ -37,7 +37,7 @@ nimbus manifest remove --file infra.yaml
 Resources are provisioned in this order and removed in reverse:
 
 ```
-Nodes -> Volumes -> Swarms -> S3 -> Kubernetes -> Compute -> Services
+Nodes -> Volumes -> Swarms -> Kubernetes -> S3 -> Compute -> Services
 ```
 
 ### Idempotent apply

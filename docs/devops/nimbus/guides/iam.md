@@ -133,7 +133,7 @@ nimbus:node:node-1:reboot      reboot node-1, and read it
 nimbus:node:*:operate          operate every node
 nimbus:swarm:sw-1:operate      run services, containers, secrets and configs on sw-1
 nimbus:service:svc-1:stop      stop svc-1 only
-nimbus:volume:vol-1:use        mount vol-1 in what you create
+nimbus:volume:vol-1:use        mount vol-1 in what you create, and attach it to a cluster you operate
 nimbus:vm:*:create             create VMs
 ```
 

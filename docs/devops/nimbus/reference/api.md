@@ -264,7 +264,7 @@ its cloud-init is stored encrypted and never returned.
 | `POST`   | `/v1/volumes`      | Create volume |
 | `GET`    | `/v1/volumes`      | List volumes  |
 | `GET`    | `/v1/volumes/{id}` | Get volume    |
-| `PATCH`  | `/v1/volumes/{id}` | Update public access; `202` with `volume` and the re-export `task_id` |
+| `PATCH`  | `/v1/volumes/{id}` | Change who may mount it; `202` with `volume` and the re-export `task_id` |
 | `DELETE` | `/v1/volumes/{id}` | Delete volume |
 
 ## Secrets and configs
@@ -282,11 +282,21 @@ The same endpoints under `/v1/secrets` and `/v1/configs`. Values are base64 in `
 Create body: `name`, `node_id`, `folder`, and `type`: `"nfs"` (default) or `"local"`. The type is
 fixed once created; volumes report it as `type`. A local volume has no `server_ip`.
 
-An NFS volume can also take `public_access` (`"ro"` or `"rw"`) and `public_clients` (CIDRs or
+An NFS volume is open to the nodes of its `swarm_ids` and `cluster_ids` (IDs or names; both optional).
+With neither, it is open to the swarm and cluster its node is in. Naming one takes `use` on it.
+Volumes report both, and `all_nodes`: `true` for one from before they could be chosen, or created on
+a node whose agent cannot limit it. See [Swarms and clusters](../guides/volumes.md#swarms-and-clusters).
+
+It can also take `public_access` (`"ro"` or `"rw"`) and `public_clients` (CIDRs or
 addresses), exporting it beyond the overlay with `root_squash`. A client list covering every address
-is refused. `PATCH /v1/volumes/{id}` takes the same two fields and replaces both; `public_access`
-`"none"` (or empty) takes the public export away. It answers `409` while the volume is not `active`
-or `error`. See [Public access](../guides/volumes.md#public-access).
+is refused.
+
+`PATCH /v1/volumes/{id}` takes these four fields. `public_access` and `public_clients` are replaced
+together; `"none"` (or empty) takes the public export away. `swarm_ids` and `cluster_ids` are each
+replaced when given, and then an empty `public_access` leaves the public export as it is. It answers
+`409` while the volume is not `active` or `error`, when a swarm or cluster left out still uses the
+volume (naming what does), and when the agent on the volume's node is too old to limit it.
+ See [Public access](../guides/volumes.md#public-access).
 
 ## S3 (RustFS)
 

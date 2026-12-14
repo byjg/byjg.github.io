@@ -37,7 +37,7 @@ nimbus manifest remove --file infra.yaml
 A manifest has the following top-level sections, each optional. Resources are provisioned in this order and removed in reverse:
 
 ```
-nodes -> volumes -> swarms -> s3 -> kubernetes -> compute -> services
+nodes -> volumes -> swarms -> kubernetes -> s3 -> compute -> services
 ```
 
 ### `name`
@@ -125,6 +125,8 @@ volumes:
   media:
     node: web1
     folder: /srv/nimbus/media
+    swarms: [web]              # Only their nodes may mount it (aliases)
+    kubernetes: [prod]
     public_access: ro          # Also export to these networks (ro or rw), root-squashed
     public_clients:
       - 203.0.113.0/24
@@ -133,7 +135,9 @@ volumes:
 
 Volumes are immutable after creation — changing the `node`, `folder` or `local` of an existing volume will produce an error to prevent accidental data loss. See [Local volumes](../volumes.md#local-volumes).
 
-`public_access` and `public_clients` are the exception: changing them on an existing volume re-exports it, and `apply` waits for the node to take the new export. Removing them takes the public export away. See [Public access](../volumes.md#public-access).
+`swarms` and `kubernetes` are the swarms and clusters whose nodes may mount an NFS volume, and `apply` makes them exactly that. They must cover every resource of the manifest that uses the volume. Without them, a new volume is open to the swarms and clusters its node is in and to those whose resources in the manifest use it; on later applies these are only added, and a volume open to all nodes stays so. See [Swarms and clusters](../volumes.md#swarms-and-clusters).
+
+`public_access` and `public_clients` can change too: changing them on an existing volume re-exports it, and `apply` waits for the node to take the new export. Removing them takes the public export away. See [Public access](../volumes.md#public-access).
 
 ### `swarms`
 
