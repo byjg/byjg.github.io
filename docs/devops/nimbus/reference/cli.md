@@ -88,7 +88,7 @@ Show client and server versions.
 | `vm-host disable` | Make a VM host an ordinary node again, removing the bridge Nimbus created | `NODE`                                          |
 | `wireguard-psk enable` | Use a preshared key on the node's WireGuard tunnels with nodes that have it enabled ([Preshared keys](../concepts/security.md#preshared-keys)) | `NODE` |
 | `wireguard-psk disable` | Stop using preshared keys on the node's tunnels | `NODE` |
-| `ssh-access`     | Let people log in to the node with `nimbus ssh`, or stop it and revoke every Nimbus account there (administrators; [SSH to nodes](../guides/ssh.md#enabling-a-node)) | `NODE`, `--enable`, `--disable` |
+| `ssh-access`     | Let people log in to the node with `nimbus ssh login`, or stop it and revoke every Nimbus account there (administrators; [SSH to nodes](../guides/ssh.md#enabling-a-node)) | `NODE`, `--enable`, `--disable` |
 | `ssh-account list` | The Nimbus accounts on the node as it last reported them: username, UID, state (`active`, `locked`, `refused`), the user who has the name now, home, and whether it can be removed (administrators; [Former users' accounts](../guides/ssh.md#former-users-accounts)) | `NODE` |
 | `ssh-account remove` | Delete a former user's account from the node, revoked and no user's any longer; an active account, or one Nimbus did not create, is refused. Waits for the node's answer (administrators) | `NODE`, `USERNAME`, `--home` (also delete its home) |
 | `delete`         | Delete a node                 | `[id]`                                                                                                         |
@@ -392,19 +392,22 @@ Mounting a claim that was never attached is the quiet failure worth knowing abou
 
 ## nimbus ssh
 
-Log in to a node with your own account, through the Nimbus API. See [SSH to nodes](../guides/ssh.md#logging-in).
+Log in to nodes with your own account, through the Nimbus API. See [SSH to nodes](../guides/ssh.md#logging-in). `nimbus ssh` alone shows the help; anything that is not a subcommand is refused as an unknown command.
 
 ```bash
-nimbus ssh worker-1
-nimbus ssh worker-1 -- uptime
-nimbus ssh -i ~/.ssh/work_ed25519 worker-1 -- -L 8080:localhost:80
+nimbus ssh login worker-1
+nimbus ssh login worker-1 -- uptime
+nimbus ssh login -i ~/.ssh/work_ed25519 worker-1 -- -L 8080:localhost:80
+nimbus --context prod ssh config > ~/.ssh/config.d/nimbus-prod   # then: ssh prod-worker-1
 ```
 
 | Subcommand | Description | Key Flags |
 |------------|-------------|-----------|
-| *(none)*   | Log in: signs a 5-minute certificate for your key and runs your ssh through `nimbus ssh proxy`. Anything after `--` goes to ssh after the host | `NODE`, `-i <private key>` |
+| `login`    | Log in: signs a 5-minute certificate for your key and runs your ssh through `nimbus ssh proxy`. Anything after `--` goes to ssh after the host | `NODE`, `-i <private key>` |
 | `list`     | The nodes you can log in to, with your Linux username and roles | |
 | `proxy`    | Relay stdin and stdout to a node's sshd: ssh's `ProxyCommand` | `NODE` |
+| `config`   | Print `~/.ssh/config` entries for plain ssh, scp, rsync and VS Code: host `<context>-<node>`, a fresh certificate from `nimbus ssh cert` at every connection. Only prints ([Plain ssh, scp, rsync and VS Code](../guides/ssh.md#plain-ssh-scp-rsync-and-vs-code)) | `[NODE...]`, `-i <key or .pub in ssh-agent>`, `--prefix`, `--nimbus <path>` |
+| `cert`     | Sign a 5-minute certificate and write it to `~/.nimbus/ssh/<context>/NODE-cert.pub` (0600), with the node's host keys; quiet on success. What the `config` entries run | `NODE`, `-i <key or .pub in ssh-agent>` |
 
 ## nimbus ssh role
 

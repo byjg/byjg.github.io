@@ -412,7 +412,7 @@ What a person's account on a node gets when they log in. Administrators only. Se
 
 ## SSH login
 
-Logging in to nodes with `nimbus ssh`. See [SSH to nodes](../guides/ssh.md#logging-in).
+Logging in to nodes with `nimbus ssh login`. See [SSH to nodes](../guides/ssh.md#logging-in).
 
 | Method | Path | Description |
 |--------|------|-------------|

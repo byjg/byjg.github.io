@@ -10,7 +10,7 @@ People log in to nodes with their own account, granted by IAM like everything el
 
 ```bash
 nimbus node ssh-access worker-1 --enable      # an administrator, once per node
-nimbus ssh worker-1                           # anyone with a scope for it
+nimbus ssh login worker-1                     # anyone with a scope for it
 ```
 
 ## How it fits together
@@ -122,23 +122,63 @@ Disabling removes the drop-in and the CA key, then revokes every Nimbus account 
 
 ```bash
 nimbus ssh list                          # the nodes you can log in to, and your roles
-nimbus ssh worker-1
-nimbus ssh worker-1 -- uptime            # a command
-nimbus ssh worker-1 -- -L 8080:localhost:80   # ssh options, when your role allows it
-nimbus ssh -i ~/.ssh/work_ed25519 worker-1
+nimbus ssh login worker-1
+nimbus ssh login worker-1 -- uptime            # a command
+nimbus ssh login worker-1 -- -L 8080:localhost:80   # ssh options, when your role allows it
+nimbus ssh login -i ~/.ssh/work_ed25519 worker-1
 ```
 
-`nimbus ssh` runs your own OpenSSH client. The key is the one `-i` names, else the first of ssh-agent's keys, then of `~/.ssh/id_*`, that is registered with `nimbus iam ssh-key add`. Nimbus signs a 5-minute certificate for it, writes the node's host keys (from its agent's heartbeat) to `~/.nimbus/known_hosts` under `nimbus-node-<node-id>`, and runs ssh with `StrictHostKeyChecking=yes` through `nimbus ssh proxy <node>`, which relays to the node's sshd. The certificate is in a temporary folder under `~/.nimbus` that only you can open, removed when ssh ends.
+`nimbus ssh login` runs your own OpenSSH client. Logging in is a subcommand of its own, so a node can have any name, `list` or `config` included; `nimbus ssh` alone shows the help. The key is the one `-i` names, else the first of ssh-agent's keys, then of `~/.ssh/id_*`, that is registered with `nimbus iam ssh-key add`. Nimbus signs a 5-minute certificate for it, writes the node's host keys (from its agent's heartbeat) to `~/.nimbus/known_hosts` under `nimbus-node-<node-id>`, and runs ssh with `StrictHostKeyChecking=yes` through `nimbus ssh proxy <node>`, which relays to the node's sshd. The certificate is in a temporary folder under `~/.nimbus` that only you can open, removed when ssh ends.
 
-Your **first login** to a node creates your account there, with your role, and waits for the node to do it, up to 30 seconds. Later logins need nothing from the node. A node page shows the command to copy (`nimbus ssh <node>`) when you can log in to it.
+Your **first login** to a node creates your account there, with your role, and waits for the node to do it, up to 30 seconds. Later logins need nothing from the node. A node page shows the command to copy (`nimbus ssh login <node>`) when you can log in to it.
 
 Each login is recorded in the audit log (`nimbus audit`, session `ssh`), from the moment the connection opens until it ends. A refused login or connection is recorded too: who, the node, and why, as the entry's end reason.
+
+## Plain ssh, scp, rsync and VS Code
+
+`nimbus ssh config` prints `~/.ssh/config` entries for the nodes you can log in to (as `nimbus ssh list` shows them), or for the ones you name, so your own tools log in through Nimbus too: `ssh`, `scp`, `rsync`, `git` over SSH, VS Code Remote-SSH. It only prints; put the output where ssh reads it. An Include file is the easiest to regenerate:
+
+```bash
+mkdir -p ~/.ssh/config.d
+nimbus --context prod ssh config > ~/.ssh/config.d/nimbus-prod
+# once, at the top of ~/.ssh/config:
+#   Include ~/.ssh/config.d/*
+ssh prod-worker-1
+scp ./app.tar.gz prod-worker-1:/tmp/
+rsync -a ./site/ prod-worker-1:site/
+```
+
+or append it: `nimbus --context prod ssh config >> ~/.ssh/config`. Each node's host is `<context>-<node>` (`default-<node>` for the default context, and a name with a short hash for a context file outside `~/.nimbus`); `--prefix lab-` makes it `lab-<node>`. A node whose name is not a plain host name (letters, digits, `.`, `_`, `-`), or that another node shares, goes by its ID in the host name; the commands always name the node by its ID, which a rename does not change. Generate it again when you get access to new nodes. An entry looks like this:
+
+```
+Match host prod-worker-1 exec "'/usr/local/bin/nimbus' '--context' 'prod' 'ssh' 'cert' '-i' '/home/ana/.ssh/id_ed25519' 'node-1be6a6fd'"
+    HostName worker-1
+    User ana
+    ProxyCommand '/usr/local/bin/nimbus' '--context' 'prod' 'ssh' 'proxy' 'node-1be6a6fd'
+    HostKeyAlias nimbus-node-node-1be6a6fd
+    UserKnownHostsFile /home/ana/.nimbus/known_hosts
+    StrictHostKeyChecking yes
+    UpdateHostKeys no
+    CertificateFile /home/ana/.nimbus/ssh/prod/node-1be6a6fd-cert.pub
+    IdentityFile /home/ana/.ssh/id_ed25519
+    IdentitiesOnly yes
+    ForwardAgent no
+```
+
+- **A certificate per connection.** ssh runs `nimbus ssh cert` (the `Match exec`) before it connects: it signs a fresh 5-minute certificate for your key and writes it to `~/.nimbus/ssh/<context>/<node-id>-cert.pub`, a file only you can read in a folder only you can open, with the node's host keys in `~/.nimbus/known_hosts`. It is quiet when it works and says why on stderr when it does not; then the entry does not apply and ssh fails to reach the host alias. Revocation works as with `nimbus ssh`: the next connection is refused, and open sessions are closed. A certificate left on disk expires within 5 minutes.
+- **The same rules as `nimbus ssh login`:** the node's host keys as Nimbus knows them and nothing else, your Linux username, no agent forwarding; port forwarding (`ssh -L`) when your role allows it. Your first connection to a node may wait for your account, up to 30 seconds.
+- **The key** is the one `-i` names, else the first registered key of ssh-agent, then of `~/.ssh/id_*`, as for `nimbus ssh`. The entries name it in `IdentityFile`, and pass it to `nimbus ssh cert -i`, so the certificate is always for that key.
+- **A key only ssh-agent holds** (no private key file: a hardware key, a password manager's agent) works the same: `IdentityFile` is its public key, which `nimbus ssh config` writes to `~/.nimbus/ssh/<context>/agent-<hash>.pub` (or the `.pub` you name with `-i`), and ssh signs with the agent's private key, `IdentitiesOnly yes` included. Keep the agent running (`SSH_AUTH_SOCK`) where you run ssh.
+- **The nimbus binary** is named by its full path, so the entries work when `nimbus` is not on your `PATH`; `--nimbus <path>` names another (after an upgrade that moves it, generate them again). The context is named too: `--context` in every command. A `--token` is not written: ssh then needs `NIMBUS_TOKEN` in its environment.
+- **`ssh -G`, and tab completion** that runs it, evaluate `Match exec`: they sign a certificate too.
+
+VS Code Remote-SSH reads `~/.ssh/config` and its Includes: pick the host (`prod-worker-1`) from **Remote-SSH: Connect to Host**.
 
 ## Revocation
 
 Revoking takes effect at once, on the nodes and on open sessions:
 
-- **Remove the scope**, a group's scope, the user from the group, or **delete the user**: the control plane sends the affected nodes their new list of accounts. The node removes the account's principals file and sudo rule, locks and expires it, takes it out of its groups, and ends its processes (`loginctl terminate-user`, then `pkill -KILL`). An open `nimbus ssh` session is closed within 5 seconds.
+- **Remove the scope**, a group's scope, the user from the group, or **delete the user**: the control plane sends the affected nodes their new list of accounts. The node removes the account's principals file and sudo rule, locks and expires it, takes it out of its groups, and ends its processes (`loginctl terminate-user`, then `pkill -KILL`). An open `nimbus ssh login` session is closed within 5 seconds.
 - **Change a user's roles** on a node, or **change a role**: the accounts are updated in place (groups, sudo, shell; the new role's init script runs). Open sessions on that node are closed, since they were opened with the old role.
 - **Disable the node**: every Nimbus account there is revoked as above.
 - **Remove a key**: the next login with it is refused, and the open sessions that logged in with it are closed at once. Nimbus relays SSH without reading it, so it goes by the certificates it issued: a session is tied to the keys of the user's certificates still valid when it opened, so with two keys in use within 5 minutes, removing either closes both sessions.
@@ -170,6 +210,7 @@ In the web UI, the node's page has an **SSH Accounts** section for administrator
 | `an account named ana that Nimbus did not create is on worker-1: an administrator can change your Linux username` | The node already has a local account with your name. Nimbus never takes it over: an administrator renames your Linux username (`nimbus iam user update <id> --linux-username ...`), and the next login creates the new account. |
 | `the local account deploy on worker-1 already uses UID 20004, your account's` | A local account holds your UID: an administrator must free it on that node. |
 | `node worker-1 has not created your account within 30s` | The node's agent is busy or offline: try again shortly. |
+| `ssh: Could not resolve hostname prod-worker-1` after `nimbus ssh cert worker-1: ...` | Plain ssh: `nimbus ssh cert` failed for the reason it printed, so the entry did not apply. |
 | `the node's agent (...) cannot set up SSH access: update the agent first` | `nimbus node agent update <node>`. |
 
 An init script that fails does not block the login: its output is a warning in the node's events.
