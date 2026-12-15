@@ -105,7 +105,7 @@ ssh:
   profile: prod-servers
 ```
 
-Inline SSH fields (`user`, `port`, `key`, `password`) override profile values when both are set. If only `profile` is specified, all credentials come from the stored profile.
+Inline SSH fields (`user`, `port`, `key`, `password`) override profile values when both are set. If only `profile` is specified, all credentials come from the stored profile. A profile created with `--from` uses the key and password of the profile it inherits from, so a manifest names it like any other.
 
 See the [CLI Reference](../../reference/cli) for full details.
 

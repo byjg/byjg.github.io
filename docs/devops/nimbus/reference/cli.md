@@ -389,13 +389,18 @@ Mounting a claim that was never attached is the quiet failure worth knowing abou
 
 Manage SSH profiles — named, reusable SSH credential sets stored encrypted in the database. Sensitive data (private keys, passwords) is encrypted using the control plane's CA key.
 
-| Subcommand  | Description           | Key Flags                                                      |
-|-------------|-----------------------|----------------------------------------------------------------|
-| `create`    | Create an SSH profile | `--name` (required), `--user`, `--port`, `--key`, `--password` |
-| `list`      | List SSH profiles     |                                                                |
-| `delete`    | Delete an SSH profile | `[id]`                                                         |
+| Subcommand  | Description                                                     | Key Flags                                                                  |
+|-------------|-----------------------------------------------------------------|----------------------------------------------------------------------------|
+| `create`    | Create an SSH profile                                           | `--name` (required), `--user`, `--port`, `--key`, `--password`, `--from`   |
+| `update`    | Change the user or port, or replace the key or password         | `<id\|name>`, `--user`, `--port`, `--key`, `--password`                    |
+| `list`      | List SSH profiles, with the profile each one inherits from      |                                                                            |
+| `delete`    | Delete an SSH profile (refused while others inherit from it)    | `<id\|name>`                                                               |
 
-At least one of `--key` (path to private key file) or `--password` is required. The `--key` flag reads the file and stores its content encrypted — the original file is not needed afterward.
+At least one of `--key` (path to private key file) or `--password` is required, unless `--from` is given. The `--key` flag reads the file and stores its content encrypted — the original file is not needed afterward. Without `--user` and `--port` the profile uses `root` and `22`.
+
+**Inheriting.** Profiles often share a key or password and differ only in the user. `--from <profile>` creates one that uses another profile's key and password instead of storing its own: they are referred to, not copied. Its user and port are the original's unless `--user` and `--port` are given. Only one level: a profile that inherits cannot be inherited from. Creating one needs `use` on the original, since it gives access to the same key; with `use` on the inheriting profile, a user can then use it without a grant on the original. A profile others inherit from cannot be deleted: the error names them.
+
+**Replacing credentials.** `update` changes only what is given. A new key or password replaces the stored one, is never shown, and is used at once by the profiles that inherit from it. A profile that inherits has no key or password of its own (replace them on the original), and what it inherits from cannot be changed: create another profile instead.
 
 ```bash
 # Create a profile with an SSH key
@@ -403,6 +408,12 @@ nimbus ssh-profile create --name prod-servers --user deploy --key ~/.ssh/id_ed25
 
 # Create a profile with password auth
 nimbus ssh-profile create --name staging --user root --password secret123
+
+# A profile with the same key for another user
+nimbus ssh-profile create --name prod-ubuntu --from prod-servers --user ubuntu
+
+# Rotate the key: prod-ubuntu uses the new one too
+nimbus ssh-profile update prod-servers --key ~/.ssh/id_ed25519_new
 
 # List profiles (sensitive data is never shown)
 nimbus ssh-profile list

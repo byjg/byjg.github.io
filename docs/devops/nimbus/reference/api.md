@@ -366,12 +366,15 @@ Manage encrypted SSH credential profiles for manifest-based node provisioning.
 
 | Method   | Path                    | Description        |
 |----------|-------------------------|--------------------|
-| `POST`   | `/v1/ssh-profiles`      | Create SSH profile |
+| `POST`   | `/v1/ssh-profiles`      | Create SSH profile (`{"name", "user", "port", "private_key", "password"}`, or `"from"` instead of a key and password); `201` |
 | `GET`    | `/v1/ssh-profiles`      | List profiles      |
 | `GET`    | `/v1/ssh-profiles/{id}` | Get profile        |
-| `DELETE` | `/v1/ssh-profiles/{id}` | Delete profile     |
+| `PUT`    | `/v1/ssh-profiles/{id}` | Update profile (`{"user", "port", "private_key", "password"}`, each optional: only what is given changes); `200` |
+| `DELETE` | `/v1/ssh-profiles/{id}` | Delete profile; `409` naming the profiles that inherit from it |
 
-Sensitive fields (private key, password) are encrypted with the control plane's secrets key (AES-256-GCM, see [Secrets at rest](../concepts/security.md#secrets-at-rest)) and never returned in API responses. List and get responses include `has_key` and `has_password` booleans.
+Sensitive fields (private key, password) are encrypted with the control plane's secrets key (AES-256-GCM, see [Secrets at rest](../concepts/security.md#secrets-at-rest)) and never returned in API responses. List and get responses include `has_key` and `has_password` booleans. `PUT` and `DELETE` take the ID or the name.
+
+`"from"` (an ID or name) creates a profile that inherits from another: it uses that profile's key and password, which it does not store, and its user and port unless `"user"` and `"port"` are given. It needs `use` on the original. A profile that inherits cannot be inherited from (`400`), takes no `"private_key"` or `"password"` (`400`), and its `"from"` cannot change on `PUT` (`400`); a new key or password on the original applies to it at once. Responses name the original in `inherits_from`, and give the user, port, `has_key` and `has_password` the profile ends up with.
 
 ## Tags
 

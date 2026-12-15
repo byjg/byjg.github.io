@@ -54,7 +54,7 @@ Files for the node are copied into a private staging directory created with `mkt
 
 The control plane encrypts these secrets in its database with AES-256-GCM, under a 32-byte key in `{DataDir}/secrets.key` (permissions: 0600), beside `ca.key`:
 
-- SSH profile private keys and passwords
+- SSH profile private keys and passwords (a profile that inherits another's stores none of its own)
 - VM profile cloud-init
 - swarm and cluster secrets (configs are stored as they are)
 - the WireGuard private key of every node, and of every join token, with the token itself

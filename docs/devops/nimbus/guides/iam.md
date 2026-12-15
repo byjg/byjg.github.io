@@ -149,7 +149,7 @@ nimbus:vm:*:create             create VMs
 
 **What you create is yours.** Whoever creates a swarm, cluster, container, service, secret, config, volume, S3 instance, VM, VM profile, certificate, SSH profile or manifest is given `admin` on it, as a scope of their own (`nimbus:swarm:swarm-1a2b:admin`). What a manifest creates is given to the user who applied it. Administrators are given nothing; they need nothing. Nodes are not given to anyone: a node is created when it joins, not by a request. When a resource is deleted, every user's and group's scopes on it are removed.
 
-**Using what you reference.** Naming a resource in a request (a volume in a container, a node in a swarm or cluster, a VM or SSH profile, a certificate or volume for S3, the swarm or cluster a clone goes to, the swarms and clusters whose load balancers serve a certificate) needs `use` on it, which `operate` includes.
+**Using what you reference.** Naming a resource in a request (a volume in a container, a node in a swarm or cluster, a VM or SSH profile, a certificate or volume for S3, the swarm or cluster a clone goes to, the swarms and clusters whose load balancers serve a certificate, the SSH profile another one inherits from) needs `use` on it, which `operate` includes. An SSH profile that inherits another's key needs `use` on the original only when it is created: from then on, `use` on the inheriting profile is enough to use it. `ssh-profile:update` (an `admin` action) replaces a profile's key or password, for the profiles inheriting from it too.
 
 **Lists** show only what the caller can read. **Tasks** are shown when the caller can read the task's resource or its node; **node events**, when the caller can read the node.
 
