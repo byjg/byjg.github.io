@@ -387,6 +387,20 @@ Mounting a claim that was never attached is the quiet failure worth knowing abou
 
 `remove` keeps the manifest record, so the same manifest can be applied again. `--purge` deletes the record as well, once its resources are gone. There used to be a separate `manifest delete` that did the second thing, which left two verbs for the same act where one was quietly more destructive.
 
+## nimbus ssh role
+
+SSH roles: what a person's account on a node gets when they log in (administrators only). See [SSH to nodes](../guides/ssh.md#ssh-roles).
+
+| Subcommand | Description                                   | Key Flags                                                  |
+|------------|-----------------------------------------------|------------------------------------------------------------|
+| `list`     | List roles                                    |                                                            |
+| `get`      | Show a role, with its init script             | `<id\|name>`                                               |
+| `create`   | Create a role                                 | `<name>`, `--sudo`, `--group` (repeatable), `--shell`, `--init-script <file>` |
+| `update`   | Change what a role gives (not its name)       | `<id\|name>`, `--sudo`, `--group`, `--shell`, `--init-script <file>`, `--no-init-script` |
+| `delete`   | Delete a role (refused while a scope names it) | `<id\|name>`                                               |
+
+`update` changes only what is given; `--group` replaces the groups. The built-in `user` and `admin` cannot be changed or deleted.
+
 ## nimbus ssh-profile
 
 Manage SSH profiles — named, reusable SSH credential sets stored encrypted in the database. Sensitive data (private keys, passwords) is encrypted using the control plane's CA key.
@@ -571,7 +585,7 @@ Upgrading needs an agent that knows the `upgrade_lb` task: update the swarm mana
 |-------------|---------------------------|-----------------------------------------------|
 | `get-token` | Get JWT token (HMAC auth) |                                               |
 | `login`     | Login with password       | `--email` (required), `--password` |
-| `whoami`    | Who you are signed in as, your groups and every scope you hold | |
+| `whoami`    | Who you are signed in as, your Linux account, your groups and every scope you hold | |
 
 #### Passwords
 
@@ -595,8 +609,8 @@ Managing users, groups, scopes and clients needs an administrator. A user can ma
 | Subcommand     | Description               | Key Flags                                       |
 |----------------|---------------------------|--------------------------------------------------|
 | `create`       | Create a user             | `--email` (required), `--name`, `--admin`, `--current-password` |
-| `list`         | List users                |                                                  |
-| `update`       | Update email or name      | `<user-id>` (arg), `--email`, `--name`           |
+| `list`         | List users, with their Linux username and UID |                              |
+| `update`       | Update email, name or Linux username | `<user-id>` (arg), `--email`, `--name`, `--linux-username` (until the user's first login to a node) |
 | `delete`       | Delete a user             | `<user-id>` (arg)                                |
 | `set-password` | Set user password and end the user's sessions | `--user-id` (required), `--password` (the new one), `--current-password` |
 | `set-scopes`   | Replace a user's direct scopes | `--user` (required), `--scope` (repeatable) **or** `--file` |
@@ -609,6 +623,16 @@ Managing users, groups, scopes and clients needs an administrator. A user can ma
 | `create`   | Generate API key pair | `--user-id` (required), `--expires` (last day, `YYYY-MM-DD`), `--allowed-ip` (address or network, repeatable), `--current-password` |
 | `list`     | List a user's keys, their limits and last use | `--user-id` (required)    |
 | `revoke`   | Revoke an API key     | `--user-id` (required), `--key-id` (required) |
+
+### nimbus iam ssh-key
+
+The SSH public keys a user logs in to nodes with. See [SSH to nodes](../guides/ssh.md#your-ssh-keys).
+
+| Subcommand | Description                 | Key Flags                                                   |
+|------------|-----------------------------|-------------------------------------------------------------|
+| `list`     | List a user's SSH keys      | `--user` (administrators; default: you)                     |
+| `add`      | Add an SSH public key       | `--file` (the `.pub` file, required), `--label` (required), `--user` |
+| `remove`   | Remove an SSH key           | `<key-id>` (arg), `--user`                                  |
 
 ### nimbus iam group
 

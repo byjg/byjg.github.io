@@ -90,6 +90,7 @@ nimbus:<resource-type>:<resource-id>:<permission>
 | `nimbus:s3:*:admin`           | Admin on **all** S3 instances           |
 | `nimbus:s3:s3-xyz789:read`    | Read-only on S3 instance `s3-xyz789`    |
 | `nimbus:container:*:admin`      | Admin on all containers          |
+| `nimbus:ssh:*:user`           | Log in to every node with the SSH role `user` |
 
 For external services (OAuth2 clients):
 ```
@@ -197,6 +198,8 @@ Saving a user's or a group's scopes checks each `nimbus:<type>:<id>:<permission>
 - `<type>` is a type with actions: `node`, `vm`, `vm-profile`, `swarm`, `k8s`, `container`, `service`, `secret`, `config`, `volume`, `s3`, `loadbalancer`, `certificate`, `ssh-profile`, `manifest`, `network`;
 - `<id>` is `*` or the ID of a resource that exists (not its name: `nimbus:node:mgr:reboot` is refused and names the ID to use);
 - `<permission>` is an action of that type, a level (`read`, `operate`, `admin`) or `*`; an action of another type (`nimbus:node:x:attach-volume`) is refused. For `k8s` and `s3`, whose scopes K3s and RustFS read, any word is accepted.
+
+`ssh` is different: `nimbus:ssh:<node-id|*>:<role>` names a node and an [SSH role](ssh.md#ssh-roles), and lets the holder log in to that node with that role. The role must exist (`no SSH role "devops"`), `*` is not a role, and registering such a scope is checked the same way. An ssh scope grants nothing in the API, whatever the role is called (`nimbus:ssh:*:admin` is not the admin level), is never put in a token, and no built-in group has one. `GET /v1/iam/catalog` lists it under `role_types`. See [SSH to nodes](ssh).
 
 Every endpoint's action and level is declared in [`internal/iam/catalog.go`](https://github.com/docknimbus/nimbus/blob/master/internal/iam/catalog.go); a test fails when an endpoint has none.
 
@@ -384,11 +387,11 @@ Nimbus does not manage custom K3s bindings — you create and maintain them with
 
 The IAM page (`/iam`) has four tabs, each with its own link: **Users**, **Groups**, **Clients** (OIDC clients) and **Scopes** (registered `external:` scopes).
 
-- **A user** (`/iam/users/<id>`) has tabs for their direct **Scopes**, **Groups**, **API Keys** and **Refresh Tokens**, each with a link (`/iam/users/<id>/groups`…). The users list shows how many direct scopes each has.
+- **A user** (`/iam/users/<id>`) has tabs for their direct **Scopes**, **Groups**, **API Keys**, **SSH Keys** and **Refresh Tokens**, each with a link (`/iam/users/<id>/groups`…). The users list shows how many direct scopes each has and their Linux username; **Edit** changes it until it is locked (see [Linux usernames](ssh.md#linux-usernames)).
 - **A group** (`/iam/groups/<id>`) shows its scopes and its members.
 
 Scopes are shown as a table: one row per type and resource, with the permissions granted on it; the raw scope shows on hover. **Copy as JSON** copies them as a JSON list, the form `set-scopes --file` reads.
 
 Editing scopes (creating a user or group, or **Edit Scopes**) builds them from the catalog: type, then resource (all, or one by name), then level or action. A registered `external:` scope is added the same way: **External (OIDC client)**, then the client, then its permission. The **JSON** switch shows the same list as JSON to edit or paste; while it is not a list of strings it says what is wrong and **Save** waits. Built-in groups cannot be edited.
 
-Every form has a link too: `/iam/users/create`, `/iam/groups/<id>/edit`, `/iam/users/<id>/edit-scopes`… and Ctrl+K finds users and groups by name.
+Every form has a link too: `/iam/users/create`, `/iam/groups/<id>/edit`, `/iam/users/<id>/edit-scopes`, `/iam/users/<id>/add-ssh-key`… and Ctrl+K finds users and groups by name.

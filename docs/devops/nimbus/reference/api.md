@@ -396,6 +396,20 @@ Sensitive fields (private key, password) are encrypted with the control plane's 
 
 `"from"` (an ID or name) creates a profile that inherits from another: it uses that profile's key and password, which it does not store, and its user and port unless `"user"` and `"port"` are given. It needs `use` on the original. A profile that inherits cannot be inherited from (`400`), takes no `"private_key"` or `"password"` (`400`), and its `"from"` cannot change on `PUT` (`400`); a new key or password on the original applies to it at once. Responses name the original in `inherits_from`, and give the user, port, `has_key` and `has_password` the profile ends up with.
 
+## SSH Roles
+
+What a person's account on a node gets when they log in. Administrators only. See [SSH to nodes](../guides/ssh.md#ssh-roles).
+
+| Method   | Path                   | Description |
+|----------|------------------------|-------------|
+| `GET`    | `/v1/ssh/roles`        | List roles, built-in ones first |
+| `POST`   | `/v1/ssh/roles`        | Create a role (`{"name", "sudo", "groups", "shell", "init_script"}`; `sudo` is `none` or `passwordless`); `201` |
+| `GET`    | `/v1/ssh/roles/{id}`   | Get a role |
+| `PUT`    | `/v1/ssh/roles/{id}`   | Replace what a role gives (the same body; `name`, if given, must be its own) |
+| `DELETE` | `/v1/ssh/roles/{id}`   | Delete a role; `409` naming the users and groups whose scopes name it |
+
+`{id}` is the ID or the name. The built-in `user` and `admin` answer `409` to `PUT` and `DELETE`. A user's and a group's scopes, and `POST /v1/iam/scopes`, refuse an `ssh` scope naming a role that does not exist (`400`).
+
 ## Tags
 
 | Method   | Path       | Description              |
@@ -412,12 +426,15 @@ Sensitive fields (private key, password) are encrypted with the control plane's 
 |----------|--------------------------------------------------|-------------------------------------|---------------|
 | `GET`    | `/v1/iam/users`                                  | List users                          | admin         |
 | `POST`   | `/v1/iam/users`                                  | Create user. `current_password` as for an API key below | admin         |
-| `PATCH`  | `/v1/iam/users/{id}`                             | Update email or name                | admin         |
+| `PATCH`  | `/v1/iam/users/{id}`                             | Update email, name or `linux_username`. A locked username answers `409`, as does one another user has | admin         |
 | `DELETE` | `/v1/iam/users/{id}`                             | Delete user                         | admin         |
 | `PATCH`  | `/v1/iam/users/{id}/scopes`                      | Replace a user's scopes             | admin         |
 | `GET`    | `/v1/iam/users/{id}/keys`                        | List API keys, with `expires_at`, `allowed_ips`, `last_used_at` and `last_used_ip` where they apply | self or admin |
 | `POST`   | `/v1/iam/users/{id}/keys`                        | Generate API key pair. Optional: `expires_at`, `allowed_ips` (IP addresses and networks), and `current_password`, the caller's, needed when the request is made with an API key and the caller has a password. Without it: `403` with `data.current_password_needed: true`, which does not count as a wrong password | self or admin |
 | `DELETE` | `/v1/iam/users/{id}/keys/{keyId}`                | Delete API key (`404` if not the user's) | self or admin |
+| `GET`    | `/v1/iam/users/{id}/ssh-keys`                    | List SSH public keys (`id`, `label`, `public_key`, `fingerprint`, `created_at`) | self or admin |
+| `POST`   | `/v1/iam/users/{id}/ssh-keys`                    | Add an SSH public key (`{"label", "public_key"}`); `201`. `409` if the user has the key or the label already | self or admin |
+| `DELETE` | `/v1/iam/users/{id}/ssh-keys/{keyId}`            | Remove an SSH key (`404` if not the user's) | self or admin |
 | `GET`    | `/v1/iam/users/{id}/refresh-tokens`              | List active refresh tokens          | self or admin |
 | `DELETE` | `/v1/iam/users/{id}/refresh-tokens/{tokenId}`    | Revoke a refresh token (`404` if not the user's) | self or admin |
 | `POST`   | `/v1/iam/users/{id}/password`                    | Set password and end the user's sessions. Your own needs `current_password`, and answers with a new token. Another user's takes it as for an API key above | self or admin |
@@ -431,7 +448,7 @@ Sensitive fields (private key, password) are encrypted with the control plane's 
 | `PATCH`  | `/v1/iam/groups/{id}`                            | Rename a group, change its description | admin      |
 | `GET`    | `/v1/iam/groups/{id}/members`                    | List a group's users                | admin         |
 | `GET`    | `/v1/iam/scopes`                                 | List registered (external) scopes   | admin         |
-| `GET`    | `/v1/iam/catalog`                                | Types, actions and levels of scopes | any           |
+| `GET`    | `/v1/iam/catalog`                                | Types, actions and levels of scopes, and `role_types` (`ssh`, on nodes) | any           |
 | `POST`   | `/v1/iam/scopes`                                 | Register a scope                    | admin         |
 | `DELETE` | `/v1/iam/scopes/{scope}`                         | Unregister a scope                  | admin         |
 | `GET`    | `/v1/oidc/clients`                               | List OAuth2 clients                 | admin         |

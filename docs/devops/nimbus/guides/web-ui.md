@@ -28,7 +28,8 @@ An edit link or a VM's link to something that does not exist (or that you cannot
 
 - the pages;
 - what you may create (**Create VM**, **Create volume**…), each opening its form;
-- every resource you can read, by name: nodes, swarms, clusters, VMs, containers, services, manifests, volumes, secrets, configs, certificates, VM and SSH profiles, object storage, and for administrators users and groups. One you may change opens its edit form (**Edit volume**); otherwise its page, or its list filtered to it.
+- every resource you can read, by name: nodes, swarms, clusters, VMs, containers, services, manifests, volumes, secrets, configs, certificates, VM and SSH profiles, object storage, and for administrators users, groups and SSH roles. One you may change opens its edit form (**Edit volume**); otherwise its page, or its list filtered to it;
+- **My SSH keys** and **Add SSH key**, for the keys you log in to nodes with.
 
 ## Logs and consoles
 
