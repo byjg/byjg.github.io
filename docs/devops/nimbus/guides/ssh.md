@@ -129,7 +129,7 @@ nimbus ssh -i ~/.ssh/work_ed25519 worker-1
 
 Your **first login** to a node creates your account there, with your role, and waits for the node to do it, up to 30 seconds. Later logins need nothing from the node. A node page shows the command to copy (`nimbus ssh <node>`) when you can log in to it.
 
-Each login is recorded in the audit log (`nimbus audit`, session `ssh`), from the moment the connection opens until it ends.
+Each login is recorded in the audit log (`nimbus audit`, session `ssh`), from the moment the connection opens until it ends. A refused login or connection is recorded too: who, the node, and why, as the entry's end reason.
 
 ## Revocation
 
@@ -138,9 +138,23 @@ Revoking takes effect at once, on the nodes and on open sessions:
 - **Remove the scope**, a group's scope, the user from the group, or **delete the user**: the control plane sends the affected nodes their new list of accounts. The node removes the account's principals file and sudo rule, locks and expires it, takes it out of its groups, and ends its processes (`loginctl terminate-user`, then `pkill -KILL`). An open `nimbus ssh` session is closed within 5 seconds.
 - **Change a user's roles** on a node, or **change a role**: the accounts are updated in place (groups, sudo, shell; the new role's init script runs). Open sessions on that node are closed, since they were opened with the old role.
 - **Disable the node**: every Nimbus account there is revoked as above.
-- **Remove a key**: the next login with it is refused. Sessions already open with it stay until their access goes, as above.
+- **Remove a key**: the next login with it is refused, and the open sessions that logged in with it are closed at once. Nimbus relays SSH without reading it, so it goes by the certificates it issued: a session is tied to the keys of the user's certificates still valid when it opened, so with two keys in use within 5 minutes, removing either closes both sessions.
 
 A revoked account keeps its home and its UID: if access comes back, the same account is unlocked.
+
+## Former users' accounts
+
+A revoked account stays on the node, locked, with its home. When a new user is given the same Linux username (the old user was deleted, or renamed while not yet locked), their login to that node is refused: the account there has another UID, and Nimbus never hands a former user's files to someone else. An administrator removes it:
+
+```bash
+nimbus node ssh-account list worker-1
+nimbus node ssh-account remove worker-1 ana            # the account; its home stays
+nimbus node ssh-account remove worker-1 ana --home     # and its home
+```
+
+`list` shows the Nimbus accounts the node reported at its last sync, with their state: `active` (a user's), `locked` (revoked) or `refused` (its name is now another user's, whose login it blocks), and `REMOVABLE`. Only a revoked account that no user has on the node any longer can be removed: an active one is refused (`remove their SSH access to the node first`), and so is any account Nimbus did not create, which the node never reports. The node checks again before it runs `userdel`: the account must be in the `nimbus` group, from UID 20000, locked and without its principals file.
+
+In the web UI, the node's page has an **SSH Accounts** section for administrators, at `/nodes/<id>/ssh-accounts` (Ctrl+K: **SSH accounts**): select the accounts, **Remove**, type the node's name to confirm, and tick **Also delete the home directory** to delete it too. Each removal shows in the activity dock and in `nimbus node events <node>`.
 
 ## Refusals
 
@@ -156,3 +170,17 @@ A revoked account keeps its home and its UID: if access comes back, the same acc
 | `the node's agent (...) cannot set up SSH access: update the agent first` | `nimbus node agent update <node>`. |
 
 An init script that fails does not block the login: its output is a warning in the node's events.
+
+## Troubleshooting
+
+**A login is refused for an account on the node.** `an account named ana that Nimbus did not create is on worker-1` means the node has an account with the user's Linux username that is not theirs. If it is a local account (not in the `nimbus` group), an administrator gives the user another Linux username (`nimbus iam user update <id> --linux-username ...`), which works until their first successful login. If it is a former user's, `nimbus node ssh-account list worker-1` shows it as `refused` or `locked`: remove it with `nimbus node ssh-account remove worker-1 ana [--home]` (see [Former users' accounts](#former-users-accounts)), and the next login creates the new user's account.
+
+**Enabling fails: sshd refuses the drop-in.** The task fails with sshd's own message (`sshd refuses the configuration with Nimbus's drop-in, so it was removed: ...`) and nothing else changes. Check on the node that `/etc/ssh/sshd_config` has `Include /etc/ssh/sshd_config.d/*.conf` before any `Match` block of its own, and that `sshd -t` passes without the drop-in: an error elsewhere in the configuration fails the check too. OpenSSH older than 8.2 does not read `sshd_config.d`.
+
+**Enabling is refused: update the agent first.** The node's agent predates SSH access (it does not report the `ssh_access` capability). Run `nimbus node agent update worker-1`, or `nimbus node agent update worker-1 --ssh --profile <profile>` when the agent is down, then enable again.
+
+**`node worker-1 has not reported its SSH host keys`.** The agent sends the node's host public keys (`/etc/ssh/ssh_host_*_key.pub`) with its heartbeat. Check that sshd is installed and has host keys (`ssh-keygen -A` creates the missing ones), and wait for the next heartbeat; an agent that never reports them is older than SSH access: update it.
+
+**The first login times out** (`has not created your account within 30s`). The node's agent did not take the `sync_ssh_accounts` task in time: it is offline, busy with a long task, or a role's init script is slow (each may run up to 10 minutes, and the account is created before it runs). `nimbus node events worker-1` shows the task and any warning; log in again once it is done, which no longer waits.
+
+**A session closes by itself.** It ends when the user loses the scope or a role changes on that node, when SSH access is disabled, when a key it may have logged in with is removed, after an hour with nothing sent, and after 12 hours in any case. The audit log entry says which (`end_reason`).

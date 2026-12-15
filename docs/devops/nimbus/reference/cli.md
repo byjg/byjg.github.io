@@ -89,6 +89,8 @@ Show client and server versions.
 | `wireguard-psk enable` | Use a preshared key on the node's WireGuard tunnels with nodes that have it enabled ([Preshared keys](../concepts/security.md#preshared-keys)) | `NODE` |
 | `wireguard-psk disable` | Stop using preshared keys on the node's tunnels | `NODE` |
 | `ssh-access`     | Let people log in to the node with `nimbus ssh`, or stop it and revoke every Nimbus account there (administrators; [SSH to nodes](../guides/ssh.md#enabling-a-node)) | `NODE`, `--enable`, `--disable` |
+| `ssh-account list` | The Nimbus accounts on the node as it last reported them: username, UID, state (`active`, `locked`, `refused`), the user who has the name now, home, and whether it can be removed (administrators; [Former users' accounts](../guides/ssh.md#former-users-accounts)) | `NODE` |
+| `ssh-account remove` | Delete a former user's account from the node, revoked and no user's any longer; an active account, or one Nimbus did not create, is refused. Waits for the node's answer (administrators) | `NODE`, `USERNAME`, `--home` (also delete its home) |
 | `delete`         | Delete a node                 | `[id]`                                                                                                         |
 | `set-ip`         | Change a node's IP / pinned interface | `[node-id]`, `--ip`, `--interface`, `--regenerate-cert`                                                |
 | `gpu-overcommit` | Set GPU overcommit factor     | `[node-id]` `[factor]` (1, 2, 4, or 8)                                                                         |
