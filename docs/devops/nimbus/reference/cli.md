@@ -88,6 +88,7 @@ Show client and server versions.
 | `vm-host disable` | Make a VM host an ordinary node again, removing the bridge Nimbus created | `NODE`                                          |
 | `wireguard-psk enable` | Use a preshared key on the node's WireGuard tunnels with nodes that have it enabled ([Preshared keys](../concepts/security.md#preshared-keys)) | `NODE` |
 | `wireguard-psk disable` | Stop using preshared keys on the node's tunnels | `NODE` |
+| `ssh-access`     | Let people log in to the node with `nimbus ssh`, or stop it and revoke every Nimbus account there (administrators; [SSH to nodes](../guides/ssh.md#enabling-a-node)) | `NODE`, `--enable`, `--disable` |
 | `delete`         | Delete a node                 | `[id]`                                                                                                         |
 | `set-ip`         | Change a node's IP / pinned interface | `[node-id]`, `--ip`, `--interface`, `--regenerate-cert`                                                |
 | `gpu-overcommit` | Set GPU overcommit factor     | `[node-id]` `[factor]` (1, 2, 4, or 8)                                                                         |
@@ -387,6 +388,22 @@ Mounting a claim that was never attached is the quiet failure worth knowing abou
 
 `remove` keeps the manifest record, so the same manifest can be applied again. `--purge` deletes the record as well, once its resources are gone. There used to be a separate `manifest delete` that did the second thing, which left two verbs for the same act where one was quietly more destructive.
 
+## nimbus ssh
+
+Log in to a node with your own account, through the Nimbus API. See [SSH to nodes](../guides/ssh.md#logging-in).
+
+```bash
+nimbus ssh worker-1
+nimbus ssh worker-1 -- uptime
+nimbus ssh -i ~/.ssh/work_ed25519 worker-1 -- -L 8080:localhost:80
+```
+
+| Subcommand | Description | Key Flags |
+|------------|-------------|-----------|
+| *(none)*   | Log in: signs a 5-minute certificate for your key and runs your ssh through `nimbus ssh proxy`. Anything after `--` goes to ssh after the host | `NODE`, `-i <private key>` |
+| `list`     | The nodes you can log in to, with your Linux username and roles | |
+| `proxy`    | Relay stdin and stdout to a node's sshd: ssh's `ProxyCommand` | `NODE` |
+
 ## nimbus ssh role
 
 SSH roles: what a person's account on a node gets when they log in (administrators only). See [SSH to nodes](../guides/ssh.md#ssh-roles).
@@ -395,8 +412,8 @@ SSH roles: what a person's account on a node gets when they log in (administrato
 |------------|-----------------------------------------------|------------------------------------------------------------|
 | `list`     | List roles                                    |                                                            |
 | `get`      | Show a role, with its init script             | `<id\|name>`                                               |
-| `create`   | Create a role                                 | `<name>`, `--sudo`, `--group` (repeatable), `--shell`, `--init-script <file>` |
-| `update`   | Change what a role gives (not its name)       | `<id\|name>`, `--sudo`, `--group`, `--shell`, `--init-script <file>`, `--no-init-script` |
+| `create`   | Create a role                                 | `<name>`, `--sudo`, `--group` (repeatable), `--shell`, `--port-forwarding`, `--init-script <file>` |
+| `update`   | Change what a role gives (not its name)       | `<id\|name>`, `--sudo`, `--group`, `--shell`, `--port-forwarding`, `--init-script <file>`, `--no-init-script` |
 | `delete`   | Delete a role (refused while a scope names it) | `<id\|name>`                                               |
 
 `update` changes only what is given; `--group` replaces the groups. The built-in `user` and `admin` cannot be changed or deleted.

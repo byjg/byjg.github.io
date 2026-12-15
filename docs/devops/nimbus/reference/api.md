@@ -403,12 +403,25 @@ What a person's account on a node gets when they log in. Administrators only. Se
 | Method   | Path                   | Description |
 |----------|------------------------|-------------|
 | `GET`    | `/v1/ssh/roles`        | List roles, built-in ones first |
-| `POST`   | `/v1/ssh/roles`        | Create a role (`{"name", "sudo", "groups", "shell", "init_script"}`; `sudo` is `none` or `passwordless`); `201` |
+| `POST`   | `/v1/ssh/roles`        | Create a role (`{"name", "sudo", "groups", "shell", "port_forwarding", "init_script"}`; `sudo` is `none` or `passwordless`); `201` |
 | `GET`    | `/v1/ssh/roles/{id}`   | Get a role |
 | `PUT`    | `/v1/ssh/roles/{id}`   | Replace what a role gives (the same body; `name`, if given, must be its own) |
 | `DELETE` | `/v1/ssh/roles/{id}`   | Delete a role; `409` naming the users and groups whose scopes name it |
 
 `{id}` is the ID or the name. The built-in `user` and `admin` answer `409` to `PUT` and `DELETE`. A user's and a group's scopes, and `POST /v1/iam/scopes`, refuse an `ssh` scope naming a role that does not exist (`400`).
+
+## SSH login
+
+Logging in to nodes with `nimbus ssh`. See [SSH to nodes](../guides/ssh.md#logging-in).
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/v1/nodes/{id}/ssh-access` | Administrators: `{"enabled": true\|false}` turns logging in on or off for the node; answers `{"message", "task_id"}`, the node's `sync_ssh_accounts` task. `409` when the node is being removed or its agent cannot (update it first) |
+| `GET`  | `/v1/ssh/access` | The nodes the caller can log in to: `[{"node_id", "node_name", "status", "username", "roles"}]` |
+| `POST` | `/v1/nodes/{id}/ssh/login` | `{"public_key"}`: a 5-minute certificate for one of the caller's registered keys, `{"node_id", "node_name", "username", "roles", "certificate", "valid_before", "port_forwarding", "host_keys"}`. Checked in this order: `409` SSH access not enabled on the node; `403` no `nimbus:ssh` scope for it; `400` not a public key; `403` not one of the caller's keys; `409` the node has reported no host keys yet. The first login to a node waits up to 30 s for the account: `409` when the node refuses it (an account Nimbus did not create, or a UID taken), `502` when the task failed, `504` when the node did not answer |
+| `GET`  | `/v1/nodes/{id}/ssh` | `Upgrade: nimbus-ssh`: the connection is relayed to the node's sshd through its agent tunnel (`101`). `426` without the upgrade; the same `409`/`403` as login. The session is audited and ends within 5 s when the caller's access to the node or the node's SSH access goes |
+
+The certificate's principal is the user's Linux username; it allows a terminal, port forwarding only when one of the user's roles does, and never agent forwarding.
 
 ## Tags
 
