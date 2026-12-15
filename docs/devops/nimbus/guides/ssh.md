@@ -107,11 +107,14 @@ nimbus node ssh-access worker-1 --disable
 
 It needs a ready node whose agent can do it: an older agent is refused with `update the agent first (nimbus node agent update worker-1)`. The agent then:
 
+- installs `openssh-server` with the node's package manager (apt or dnf) when the node has no sshd. A freshly installed sshd runs with the distribution's default configuration, which may allow password logins for the node's existing local accounts: review `/etc/ssh/sshd_config` if that matters. Disabling SSH access never uninstalls it;
 - creates the group `nimbus`, which marks the accounts Nimbus creates;
 - writes the CA's public key to `/etc/ssh/nimbus_user_ca.pub`;
-- adds `/etc/ssh/sshd_config.d/50-nimbus.conf`, checks it with `sshd -t` and reloads sshd. A drop-in sshd refuses is removed again and the task fails with sshd's message: nothing else changes. `/etc/ssh/sshd_config` itself is never edited; it must `Include /etc/ssh/sshd_config.d/*.conf`, as Ubuntu and Debian do.
+- adds `/etc/ssh/sshd_config.d/50-nimbus.conf`, checks it with `sshd -t` and reloads sshd, or starts it when it is not running (on `ssh.socket` where the distribution starts sshd on the first connection, as Ubuntu 24.04 does). Before the check it generates host keys when there are none (`ssh-keygen -A`) and creates sshd's privilege separation directory `/run/sshd` when it is missing, as systemd does when it starts sshd: a socket-activated sshd that has taken no connection since the boot has none. A drop-in sshd refuses is removed again and the task fails with sshd's message: nothing else changes. `/etc/ssh/sshd_config` itself is never edited; it must `Include /etc/ssh/sshd_config.d/*.conf`, as Ubuntu and Debian do.
 
 Every setting of the drop-in is inside `Match Group nimbus`: only Nimbus accounts trust the CA, log in by certificate alone (`AuthorizedKeysFile none`) with their username as the one principal, and get no agent or X11 forwarding. Every other account, the control plane's own SSH profile included, logs in exactly as before.
+
+The node's events say `SSH access requested` when you enable it, and `SSH access enabled` once the node has set sshd up. When it cannot (the task fails), SSH access is turned off again rather than shown enabled, the event `ssh_access_failed` says why (`SSH access turned off: the node could not set up sshd for it: ...`), and the node is sent a disabled list, which undoes what the attempt left. Fix the cause and enable again. A later sync of an enabled node that fails turns it off the same way: the agent fails a sync only when it cannot set sshd up, as what it refuses about one account is reported per account.
 
 Disabling removes the drop-in and the CA key, then revokes every Nimbus account on the node (below). Homes stay. The node's page shows **SSH Access** enabled or disabled, and the progress of either is in the activity dock and in `nimbus node events <node>`.
 
@@ -175,7 +178,11 @@ An init script that fails does not block the login: its output is a warning in t
 
 **A login is refused for an account on the node.** `an account named ana that Nimbus did not create is on worker-1` means the node has an account with the user's Linux username that is not theirs. If it is a local account (not in the `nimbus` group), an administrator gives the user another Linux username (`nimbus iam user update <id> --linux-username ...`), which works until their first successful login. If it is a former user's, `nimbus node ssh-account list worker-1` shows it as `refused` or `locked`: remove it with `nimbus node ssh-account remove worker-1 ana [--home]` (see [Former users' accounts](#former-users-accounts)), and the next login creates the new user's account.
 
-**Enabling fails: sshd refuses the drop-in.** The task fails with sshd's own message (`sshd refuses the configuration with Nimbus's drop-in, so it was removed: ...`) and nothing else changes. Check on the node that `/etc/ssh/sshd_config` has `Include /etc/ssh/sshd_config.d/*.conf` before any `Match` block of its own, and that `sshd -t` passes without the drop-in: an error elsewhere in the configuration fails the check too. OpenSSH older than 8.2 does not read `sshd_config.d`.
+**Enabling fails: sshd refuses the drop-in.** The task fails with sshd's own message (`sshd refuses the configuration with Nimbus's drop-in, so it was removed: ...`), SSH access is turned off again, and nothing else changes. Check on the node that `/etc/ssh/sshd_config` has `Include /etc/ssh/sshd_config.d/*.conf` before any `Match` block of its own, and that `sshd -t` passes without the drop-in: an error elsewhere in the configuration fails the check too. OpenSSH older than 8.2 does not read `sshd_config.d`.
+
+**Enabling fails: sshd is not installed.** The agent installs `openssh-server` with the node's package manager. `the node has no package manager Nimbus knows` means it found neither apt nor dnf: install it by hand and enable again. `installing openssh-server failed` carries the package manager's message (no network, a held dpkg lock, a repository without it). An agent older than this does not install it: update the agent.
+
+**Enabling fails: sshd is not running, and it did not start.** sshd took the configuration but neither `ssh.socket` (where enabled), `ssh` nor `sshd` started: `systemctl status ssh` (or `sshd`) on the node says why.
 
 **Enabling is refused: update the agent first.** The node's agent predates SSH access (it does not report the `ssh_access` capability). Run `nimbus node agent update worker-1`, or `nimbus node agent update worker-1 --ssh --profile <profile>` when the agent is down, then enable again.
 
