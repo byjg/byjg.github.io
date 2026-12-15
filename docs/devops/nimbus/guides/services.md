@@ -63,25 +63,31 @@ Where `data` is the volume name in your `docker-compose.yml` and `VOL_ID` is the
 
 ## Stop and start
 
+`SERVICE` in the commands below is the service's ID (`svc-...`) or its name; the ID is tried first.
+
 Stop a service (removes the stack from Docker, preserves config in DockNimbus):
 
 ```bash
-nimbus service stop SERVICE_ID
+nimbus service stop SERVICE
 ```
 
 Start a stopped service (redeploys from the stored compose file):
 
 ```bash
-nimbus service start SERVICE_ID
+nimbus service start SERVICE
 ```
 
 ## List, describe, and remove
 
 ```bash
 nimbus service list
-nimbus service describe SERVICE_ID
-nimbus service delete SERVICE_ID
+nimbus service describe SERVICE
+nimbus service delete SERVICE
 ```
+
+`describe` prints the service as the API returns it. For a manifest service, every value of a Kubernetes `Secret` (under `data` and `stringData`) is shown as `<redacted>`; keys, metadata and the other objects are shown as stored, and `applied_objects` lists what the manifest created. A compose file is shown **as stored**, including any value written in its `environment:`: keep those in [Secrets and Configs](secrets) instead.
+
+A manifest read back this way can be edited and sent again (`PUT`, the web UI's editor, or a redeploy under the same name): each `<redacted>` is replaced by the stored value of the same key of the same Secret. To change a value, write the new one in its place. A `<redacted>` under a renamed Secret, a new key, or outside a Secret is refused, and nothing is applied.
 
 ## Service status and replicas
 
@@ -103,7 +109,7 @@ A service you stopped through DockNimbus, but which is running on the swarm anyw
 
 Resolve it whichever way you intended:
 
-- `nimbus service stop SERVICE_ID` enforces the recorded state and stops it again.
-- `nimbus service start SERVICE_ID` adopts what is running, and the status returns to `running`.
+- `nimbus service stop SERVICE` enforces the recorded state and stops it again.
+- `nimbus service start SERVICE` adopts what is running, and the status returns to `running`.
 
 Doing nothing is also fine — the status stays `drifted`, and if the stack later stops on its own it goes back to `stopped` by itself.

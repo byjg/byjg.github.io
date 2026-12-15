@@ -144,7 +144,7 @@ VMs on VM hosts; see [VMs](../guides/vms).
 
 | Subcommand | Description | Key Flags |
 |------------|-------------|-----------|
-| `create`   | Create a VM on a VM host and start it | `--name`, `--node` (required), `--image` (default `ubuntu-24.04`), `--size` or `--cpu`/`--memory`, `--disk` (default `20G`), `--ssh-key`, `--ssh-profile` (repeatable), `--cloud-init`, or `--profile` for the image, size, disk, keys and cloud-init of a VM profile |
+| `create`   | Create a VM on a VM host and start it | `--name`, `--node` (placed on a VM host that fits when omitted), `--image` (default `ubuntu-24.04`), `--size` or `--cpu`/`--memory`, `--disk` (default `20G`), `--ssh-key`, `--ssh-profile` (repeatable), `--cloud-init`, or `--profile` for the image, size, disk, keys and cloud-init of a VM profile |
 | `list`     | List VMs, with their profile, addresses, how to log in and, while they run, what they use | `-o json` |
 | `describe` | Show a VM's details | `VM` |
 | `start`    | Start a stopped VM | `VM` |
@@ -280,11 +280,13 @@ A **service** is a deployed workload bundle: a Docker Compose stack on a swarm, 
 |-------------|---------------------------------------------------|-------------------------------------------------------------------------------------------|
 | `deploy`    | Deploy a compose stack, or apply a k8s manifest    | `--file` (required), `--swarm` **or** `--cluster` (required), `--name`, `--env`, `--volume` |
 | `list`      | List services                                     |                                                                                             |
-| `describe`  | Show service details                              | `[id]`                                                                                      |
-| `stop`      | Stop a service                                    | `[id]`                                                                                      |
-| `start`     | Start a service                                   | `[id]`                                                                                      |
-| `delete`    | Delete a service                                  | `[id]`                                                                                      |
-| `logs`      | Fetch logs from a service                         | `[id]`, `-n` (lines), `-w` (follow), `--container` (one workload)                            |
+| `describe`  | Show service details (a manifest's Secret values read `<redacted>`; a compose file is shown as stored) | `[id-or-name]`                                       |
+| `stop`      | Stop a service                                    | `[id-or-name]`                                                                              |
+| `start`     | Start a service                                   | `[id-or-name]`                                                                              |
+| `delete`    | Delete a service                                  | `[id-or-name]`                                                                              |
+| `logs`      | Fetch logs from a service                         | `[id-or-name]`, `-n` (lines), `-w` (follow), `--workload` (one workload)                     |
+
+Every command that takes a service accepts its ID or its name (`nimbus service logs vintagestory`); the ID is tried first.
 
 ### Service logs
 
@@ -297,10 +299,10 @@ $ nimbus service logs svc-1a2b -n 20
 [db]  LOG:  database system is ready
 ```
 
-`--container` narrows the read to one workload, and its output is passed through untagged, exactly as `docker service logs` or `kubectl logs` would print it:
+`--workload` narrows the read to one workload, and its output is passed through untagged, exactly as `docker service logs` or `kubectl logs` would print it:
 
 ```bash
-nimbus service logs svc-1a2b --container web
+nimbus service logs svc-1a2b --workload web
 ```
 
 The name to pass is the one in the Compose file (`web`, not `mystack_web`) or the workload's name in the manifest; on Kubernetes `namespace/name` and `kind/name` also work when a manifest declares the same name twice. Only objects that can have logs are read — a Service, ConfigMap or Ingress is skipped. A workload that cannot be read reports its error in place, so one crash-looping pod does not hide the rest of the stack.

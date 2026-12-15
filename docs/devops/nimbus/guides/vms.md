@@ -122,7 +122,7 @@ nimbus vm create --name web --node raspberry-01 --image ubuntu-24.04 --size medi
 | Flag | Meaning |
 |------|---------|
 | `--name` | The VM's name, which is also its hostname: lowercase letters, digits and hyphens. |
-| `--node` | The VM host to run it on. |
+| `--node` | The VM host to run it on. Without it, Nimbus picks one: see [Placement](#placement). |
 | `--image` | A name from `nimbus vm images` (`ubuntu-24.04`, the default; `ubuntu-22.04`; `debian-12`), built for the node's architecture, or an https URL to a qcow2 or raw cloud image. |
 | `--size` | A size with whole vCPUs, from `nimbus vm sizes`. Or give `--cpu` (whole vCPUs) and `--memory`. Neither means `small`: 1 vCPU, 1G. |
 | `--disk` | The disk, `20G` by default. |
@@ -135,13 +135,37 @@ Without `--ssh-key` or `--ssh-profile`, the VM gets your `~/.ssh/id_ed25519.pub`
 
 The API checks everything before the node is asked to do anything:
 
-- the node is an enabled VM host;
+- the node is an enabled VM host, or one is found for it (see below);
 - the name is free;
 - the image exists for the node's architecture;
 - the VMs' vCPUs and memory fit the node's total, with 1G of memory kept for the host;
 - the disk fits the node's free space.
 
 Stopped VMs count too, so starting one never finds its CPU and memory taken.
+
+### Placement
+
+Without `--node` (or `node_id` in the API, or **Any VM host** in the dashboard),
+the API picks the VM host before anything is queued. The candidates are the VM
+hosts you may use (`node:use`) that are:
+
+- `ready` (not `needs_reboot`, which `--node` still takes);
+- not cordoned;
+- able to run the image: it has a build for the host's architecture;
+- big enough: the same CPU, memory and disk checks as above, so a host is
+  skipped for the reason `--node` would be refused with.
+
+Of those, the VM goes to the one with the most memory free for VMs; a tie goes
+to the one using the smallest share of its disk, then to the first by name.
+The chosen host is stored with the VM and shown by `nimbus vm create`, and the
+VM never moves from it.
+
+When no host fits, the create is refused with each VM host and why it was
+skipped:
+
+```text
+Error: no VM host can take the VM: gmktec: not enough memory on the node: 8G requested, 6G of 15G free for VMs (1G is kept for the host); raspberry-01: it is cordoned
+```
 
 On the node, the VM lives in `/var/lib/nimbus/vms/<id>/`:
 

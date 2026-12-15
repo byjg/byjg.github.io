@@ -197,7 +197,7 @@ VMs on VM hosts ([VMs](../guides/vms)). `{id}` is a VM's ID or name.
 | Method   | Path                          | Description |
 |----------|-------------------------------|-------------|
 | `GET`    | `/v1/vms`                     | List VMs |
-| `POST`   | `/v1/vms`                     | Create a VM (`{"name", "node_id", "image", "size"` or `"cpu"` (millicores, whole vCPUs) and `"memory"` (bytes), `"disk"` (bytes, default 20 GiB), `"ssh_keys": [...]`, `"ssh_profiles": [...]` (profile names; their public keys are added), `"cloud_init"` (`#cloud-config` or `#!` script, up to 64 KiB, merged with Nimbus's; not kept after the node has it), `"profile"` (a VM profile giving the image, size, disk, keys and cloud-init: `"image"`, `"size"`, `"cpu"`, `"memory"` and `"disk"` are refused with it, keys add to the profile's and `"cloud_init"` replaces its)}); `202`. `400`/`409` with the reason when it cannot be created |
+| `POST`   | `/v1/vms`                     | Create a VM (`{"name", "node_id"` (optional: without it the VM is placed on a VM host the caller may use that fits it, see [Placement](../guides/vms.md#placement)), `"image", "size"` or `"cpu"` (millicores, whole vCPUs) and `"memory"` (bytes), `"disk"` (bytes, default 20 GiB), `"ssh_keys": [...]`, `"ssh_profiles": [...]` (profile names; their public keys are added), `"cloud_init"` (`#cloud-config` or `#!` script, up to 64 KiB, merged with Nimbus's; not kept after the node has it), `"profile"` (a VM profile giving the image, size, disk, keys and cloud-init: `"image"`, `"size"`, `"cpu"`, `"memory"` and `"disk"` are refused with it, keys add to the profile's and `"cloud_init"` replaces its)}); `202`. `400`/`409` with the reason when it cannot be created |
 | `GET`    | `/v1/vms/images`              | The images a VM takes by name, with their URL per architecture |
 | `GET`    | `/v1/vms/{id}`                | Get a VM |
 | `DELETE` | `/v1/vms/{id}`                | Delete a VM and its disk (`202`) |
@@ -326,6 +326,8 @@ A service is a deployed workload bundle: a Compose stack on a swarm, or a Kubern
 | `POST`   | `/v1/services/{id}/logs`  | Queue a log read; answers with a `task_id`         |
 | `GET`    | `/v1/services/{id}/logs/{taskId}` | Result of a queued log read                |
 
+`{id}` is a service ID or a service name: the ID is tried first, then the name. A terminated record left over from an earlier service of the same name never wins over the live one.
+
 Specs are **base64-encoded on the way in**, on `POST` and `PUT` alike, and returned as readable YAML on the way out. A deploy body carries exactly one backend. Compose:
 
 ```json
@@ -341,6 +343,10 @@ Kubernetes:
 A stack that reaches the nodes is answered with `403` unless the caller has `swarm:docker` ([Stacks that reach the node](../guides/services.md#stacks-that-reach-the-node)). A name used on another swarm or cluster is answered with `409`. An update cannot change a service's name or swarm, and keeps the variables it does not name.
 
 A service stores one spec; the target says how to read it. On the wire it is named for what it is, so a service carries `swarm_id` with `compose_file`, or `cluster_id` with `manifest`, and — for a manifest — `applied_objects`: the objects `kubectl` reported applying (`kind`, `name`, `namespace`, `api_version`). That list is what Nimbus monitors, prunes against on a re-apply, and deletes on removal.
+
+**Secret values are never returned.** In a returned `manifest`, every value under `data` and `stringData` of each `kind: Secret` (a `List`'s items included) reads `<redacted>`; the keys, the metadata and every other document are as stored. A document of a stored manifest that is not valid YAML is replaced by a `# <redacted>: ...` comment line. A `compose_file` is returned as stored: values in its `environment:` are not detected. Keep secrets in [Secrets and Configs](../guides/secrets).
+
+A manifest sent back with `<redacted>` values, on `PUT` or on a `POST` that redeploys a service of that name, gets the stored value of the same key of the same Secret (same `metadata.name` and `metadata.namespace`, same field). A value given in full is used as given. A `<redacted>` with no stored value to take — a renamed Secret, a new key, a new service, or the text anywhere else in the manifest — is answered with `400` naming the Secret and the key, and nothing is stored or applied.
 
 A manifest is applied with the Kubernetes rights of the caller ([Services on a cluster](../guides/iam.md#services-on-a-cluster)). The answer is `409` when the control node's agent is too old for that, or when the name belongs to a service on another cluster.
 
