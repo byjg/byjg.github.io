@@ -56,6 +56,8 @@ Developer machine (not on WireGuard)
 | WireGuard peer `AllowedIP` | **OVERLAY** | Internal tunnel routing | IP range accessible through the tunnel |
 | WireGuard config `Address` | **OVERLAY** | Node's own interface | Assigned overlay IP |
 
+People's devices can join as **access peers** of the control-plane node only, with addresses from `client_subnet` (by default the `/24` after `wireguard_subnet`, inside the same `/16`) and no `Endpoint` on the control plane's side: see [WireGuard access for operators](../guides/wireguard-access).
+
 ## Docker Swarm
 
 All Docker Swarm communication (gossip protocol, Raft consensus, service mesh, overlay networking) travels over the **WireGuard overlay**. The swarm is initialized with `--advertise-addr` set to the overlay IP, so all inter-node swarm traffic is encrypted via WireGuard.

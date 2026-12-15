@@ -52,6 +52,8 @@ sudo openssl x509 -in /var/lib/nimbus/ca.crt -noout -fingerprint -sha256
 
 In scripts, give it with `--ca-fingerprint AA:BB:...`, or the certificate itself with `--tls-ca "$(cat ca.crt)"`. Without either, and with nobody to ask, the command fails and saves nothing. `--ca-fingerprint accept` trusts whatever answers, for labs. `--from` asks nothing: the file has the certificate.
 
+The manual form keeps the CA of the context it writes to when that context is already for the same `--api-url` (as the one `nimbus wg enroll` writes), instead of downloading it again. `--ca-fingerprint` always downloads it.
+
 ## nimbus bootstrap
 
 Initialize the control plane and create the admin user.
@@ -486,6 +488,28 @@ See [Exposing OIDC/OAuth2 Publicly](../guides/oidc-public-proxy) for a full setu
 |-------------|--------------------------------|--------------|
 | `create`    | Configure local DNS resolution | `--swarm-id` |
 | `delete`    | Remove DNS configuration       | `--swarm-id` |
+
+## nimbus wg
+
+Reach the API over WireGuard from your own device, as an access peer of the control plane. See [WireGuard access for operators](../guides/wireguard-access).
+
+| Subcommand      | Description | Key Flags |
+|-----------------|-------------|-----------|
+| `keygen`        | Generate a device's key pair, offline (needs no configured context). Keeps the private key in `~/.nimbus/wg-<name>.key` (mode `0600`, never overwritten) and prints the public key | `--name` |
+| `enroll`        | Enroll your device with the key `keygen` kept; writes its complete WireGuard config (default `./<name>.conf`) and a nimbus context `~/.nimbus/wg-<name>.json` (API at the control plane's WireGuard address, CA embedded, no credentials). Needs `nimbus:network:*:enroll` | `--name`, `--file` |
+| `enroll-others` | Enroll a device for another user from their public key; writes the config with `<paste your private key>` in place of the private key, and the context beside it (`<name>.json`). Needs `nimbus:network:*:enroll-others`; the user must hold `enroll` | `--user`, `--name`, `--public-key`, `--file` |
+| `list`          | Your devices, or everyone's with `enroll-others` | |
+| `revoke`        | Remove a device: `<id>`, or the name of one of your own devices | |
+
+A device name is 1 to 15 lowercase letters, digits and hyphens: it names the config file, and `wg-quick` names the interface after it. No command overwrites a file; `--file` is the config's path (`--output` is the global table/JSON switch).
+
+```bash
+nimbus wg keygen --name laptop
+nimbus wg enroll --name laptop
+sudo wg-quick up ./laptop.conf
+nimbus --context wg-laptop configure --api-url https://10.106.103.1:8443 --access-key KEY --secret-key SECRET
+nimbus --context wg-laptop node list
+```
 
 ## nimbus gateway
 

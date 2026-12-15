@@ -151,6 +151,15 @@ nimbus:vm:*:create             create VMs
 
 **Using what you reference.** Naming a resource in a request (a volume in a container, a node in a swarm or cluster, a VM or SSH profile, a certificate or volume for S3, the swarm or cluster a clone goes to, the swarms and clusters whose load balancers serve a certificate, the SSH profile another one inherits from) needs `use` on it, which `operate` includes. An SSH profile that inherits another's key needs `use` on the original only when it is created: from then on, `use` on the inheriting profile is enough to use it. `ssh-profile:update` (an `admin` action) replaces a profile's key or password, for the profiles inheriting from it too.
 
+**The WireGuard overlay** is the type `network`, one resource with id `*`. Its two actions, both at the `operate` level, let people reach the API over WireGuard ([WireGuard access for operators](wireguard-access)):
+
+| Scope | Grants |
+|---|---|
+| `nimbus:network:*:enroll` | enroll, list, download the config of and revoke your own devices |
+| `nimbus:network:*:enroll-others` | enroll a device for another user, who must hold `enroll` already (their own scopes or a group's), and, with `enroll`, list, download and revoke anyone's devices |
+
+`enroll-others` gives the user a way onto the overlay, never a right in the API: they still need their own scopes. The built-in `admin` and `operator` groups hold both; `admin-read` neither. Grant `enroll-others` together with `enroll`. Who is allowed on the overlay stays an administrator's decision: only they grant `enroll`.
+
 **Lists** show only what the caller can read. **Tasks** are shown when the caller can read the task's resource or its node; **node events**, when the caller can read the node.
 
 **Refusals.** A resource the caller cannot read answers `404`, as if it did not exist. One they can read but not act on answers `403` naming the scope it needs, e.g. `forbidden: requires nimbus:node:node-1:reboot`.
@@ -185,7 +194,7 @@ answers `[true, false]`, one per check, in order. An action on the type, such as
 
 Saving a user's or a group's scopes checks each `nimbus:<type>:<id>:<permission>`:
 
-- `<type>` is a type with actions: `node`, `vm`, `vm-profile`, `swarm`, `k8s`, `container`, `service`, `secret`, `config`, `volume`, `s3`, `loadbalancer`, `certificate`, `ssh-profile`, `manifest`;
+- `<type>` is a type with actions: `node`, `vm`, `vm-profile`, `swarm`, `k8s`, `container`, `service`, `secret`, `config`, `volume`, `s3`, `loadbalancer`, `certificate`, `ssh-profile`, `manifest`, `network`;
 - `<id>` is `*` or the ID of a resource that exists (not its name: `nimbus:node:mgr:reboot` is refused and names the ID to use);
 - `<permission>` is an action of that type, a level (`read`, `operate`, `admin`) or `*`; an action of another type (`nimbus:node:x:attach-volume`) is refused. For `k8s` and `s3`, whose scopes K3s and RustFS read, any word is accepted.
 
@@ -208,8 +217,8 @@ Each built-in group holds one level on every resource type (`nimbus:<type>:*:<le
 | Group        | Level     | Grants                                                                 |
 |--------------|-----------|------------------------------------------------------------------------|
 | `admin`      | `admin`   | Everything on every resource                                           |
-| `operator`   | `operate` | Every action up to `operate`: start, stop, reboot, deploy; not `admin` actions such as deleting a node |
-| `admin-read` | `read`    | Read-only access to every resource                                     |
+| `operator`   | `operate` | Every action up to `operate`: start, stop, reboot, deploy, enrolling WireGuard devices (their own and others'); not `admin` actions such as deleting a node |
+| `admin-read` | `read`    | Read-only access to every resource (no WireGuard enrollment)           |
 
 Nimbus writes their scopes when the API starts, so a resource type added in a new version joins them on upgrade. They cannot be renamed, deleted or have their scopes changed; to give a different set, create your own group.
 

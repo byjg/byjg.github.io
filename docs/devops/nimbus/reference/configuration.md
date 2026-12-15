@@ -21,6 +21,8 @@ listen: ":8443"
 db_path: "nimbus.db"                    # resolved to data directory
 admin_secret_key: "change-me-in-production"
 wireguard_subnet: "10.106.103.0/24"
+# client_subnet: "10.106.104.0/24"     # WireGuard access peers (people's devices)
+# wireguard_public_endpoint: "vpn.example.com:51820"
 local_domain: "nimbus"
 # kubeconfig_endpoint: "public"         # "public", "overlay", or a specific IP
 # tls_cert: "/path/to/server.crt"      # omit for auto-generated self-signed certs
@@ -34,7 +36,9 @@ local_domain: "nimbus"
 | `listen` | `:8443` | API listen address |
 | `db_path` | `nimbus.db` | SQLite database path (resolved to data directory when relative) |
 | `admin_secret_key` | | Secret key used for initial bootstrap authentication |
-| `wireguard_subnet` | `10.106.103.0/24` | Subnet for WireGuard overlay IP allocation |
+| `wireguard_subnet` | `10.106.103.0/24` | Subnet for WireGuard overlay IP allocation (the nodes) |
+| `client_subnet` | the `/24` after `wireguard_subnet` (`10.106.104.0/24`) | Subnet the [WireGuard access peers](../guides/wireguard-access) (people's devices) get their addresses from. It must lie inside the `/16` of `wireguard_subnet` (every WireGuard interface is that `/16`, so nodes route it with no change) and must **not overlap** `wireguard_subnet`: `/v1/internal/*` and NFS exports trust any address in `wireguard_subnet`. A `client_subnet` that is set and wrong (not a CIDR, outside the `/16`, overlapping `wireguard_subnet`, smaller than a `/30`) stops the API at startup. When it is unset and no default fits (`wireguard_subnet` is the whole `/16`, or its last `/24`) or `wireguard_subnet` is missing or invalid, the API starts as before with WireGuard access **off**: it logs a warning, enrolling and downloading a device's config answer `409` until `client_subnet` is set, and devices enrolled before stay listed and can be revoked but are left out of the control plane's WireGuard config |
+| `wireguard_public_endpoint` | the control-plane node's address and `wireguard_port` | The control plane's WireGuard `host:port` as a device on the internet reaches it, written as the `Endpoint` of every access peer's config: a router's public address or DNS name and the UDP port it forwards to the control-plane node. A malformed value stops the API at startup |
 | `local_domain` | `nimbus` | Domain suffix for service DNS (e.g., `web-1.prod.nimbus`) |
 | `kubeconfig_endpoint` | `public` | IP used in kubeconfig: `"public"`, `"overlay"`, or a specific IP/hostname. A change applies to the next download, also for existing clusters |
 | `tls_cert` | | Path to TLS certificate (omit for auto-generated self-signed) |
