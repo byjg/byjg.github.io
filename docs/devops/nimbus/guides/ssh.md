@@ -128,6 +128,8 @@ nimbus ssh login worker-1 -- -L 8080:localhost:80   # ssh options, when your rol
 nimbus ssh login -i ~/.ssh/work_ed25519 worker-1
 ```
 
+`nimbus ssh list` shows each node's name (`-` when it has none), hostname and ID; `NODE` is any of them. A hostname more than one node has is refused (`hostname ubuntu is used by nodes node-1be6a6fd, node-77c0e2a4: use the node's ID`): use the ID or the name then.
+
 `nimbus ssh login` runs your own OpenSSH client. Logging in is a subcommand of its own, so a node can have any name, `list` or `config` included; `nimbus ssh` alone shows the help. The key is the one `-i` names, else the first of ssh-agent's keys, then of `~/.ssh/id_*`, that is registered with `nimbus iam ssh-key add`. Nimbus signs a 5-minute certificate for it, writes the node's host keys (from its agent's heartbeat) to `~/.nimbus/known_hosts` under `nimbus-node-<node-id>`, and runs ssh with `StrictHostKeyChecking=yes` through `nimbus ssh proxy <node>`, which relays to the node's sshd. The certificate is in a temporary folder under `~/.nimbus` that only you can open, removed when ssh ends.
 
 Your **first login** to a node creates your account there, with your role, and waits for the node to do it, up to 30 seconds. Later logins need nothing from the node. A node page shows the command to copy (`nimbus ssh login <node>`) when you can log in to it.

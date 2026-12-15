@@ -318,7 +318,7 @@ services:
 
 Any node, volume, swarm, or Kubernetes cluster can be marked as `external: true` to reference an existing resource by name instead of creating it. External resources:
 
-- Must already exist in the API (looked up by the manifest alias as the resource name)
+- Must already exist in the API (looked up by the manifest alias as the resource name; a node also by its hostname, how a node without a name is listed)
 - Are never created, modified, or deleted by `apply` or `remove`
 - Are never pruned by `--prune`
 - Can be referenced by other sections (e.g. containers can target an external swarm)

@@ -95,6 +95,8 @@ Show client and server versions.
 | `set-ip`         | Change a node's IP / pinned interface | `[node-id]`, `--ip`, `--interface`, `--regenerate-cert`                                                |
 | `gpu-overcommit` | Set GPU overcommit factor     | `[node-id]` `[factor]` (1, 2, 4, or 8)                                                                         |
 
+A node argument (`NODE`, `[id]`, `[node-id-or-name]`) is the node's ID, its name, or its hostname, which is how a node without a name is listed. A hostname more than one node has is refused, naming the nodes: use the ID then.
+
 There are two ways to get a new agent onto a node, and they differ only in transport, so they are one command with a flag. `agent update` queues the work on the **agent's own task queue**: no SSH credentials, but the agent has to be reachable and the node `ready`. `agent update --ssh` has the control plane connect over **SSH**, which also works when the agent is down, and reissues the node's client certificate while it is there. Reach for the default first and fall back to `--ssh` when an agent is unreachable. An SSH-only flag passed without `--ssh` is refused rather than ignored.
 
 `os update` and `os check` are the operating system's own packages, which have nothing to do with the agent's version — they sat beside it under similar names (`os-update`, `check-updates`) and were easy to confuse.
@@ -404,7 +406,7 @@ nimbus --context prod ssh config > ~/.ssh/config.d/nimbus-prod   # then: ssh pro
 | Subcommand | Description | Key Flags |
 |------------|-------------|-----------|
 | `login`    | Log in: signs a 5-minute certificate for your key and runs your ssh through `nimbus ssh proxy`. Anything after `--` goes to ssh after the host | `NODE`, `-i <private key>` |
-| `list`     | The nodes you can log in to, with your Linux username and roles | |
+| `list`     | The nodes you can log in to: name (`-` when it has none), hostname and ID, with your Linux username and roles | |
 | `proxy`    | Relay stdin and stdout to a node's sshd: ssh's `ProxyCommand` | `NODE` |
 | `config`   | Print `~/.ssh/config` entries for plain ssh, scp, rsync and VS Code: host `<context>-<node>`, a fresh certificate from `nimbus ssh cert` at every connection. Only prints ([Plain ssh, scp, rsync and VS Code](../guides/ssh.md#plain-ssh-scp-rsync-and-vs-code)) | `[NODE...]`, `-i <key or .pub in ssh-agent>`, `--prefix`, `--nimbus <path>` |
 | `cert`     | Sign a 5-minute certificate and write it to `~/.nimbus/ssh/<context>/NODE-cert.pub` (0600), with the node's host keys; quiet on success. What the `config` entries run | `NODE`, `-i <key or .pub in ssh-agent>` |

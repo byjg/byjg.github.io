@@ -44,7 +44,7 @@ Used by agents. Requires mutual TLS with a valid client certificate. All but `/v
 | `DELETE` | `/v1/nodes/token/{id}`          | Revoke an unused join token and drop the WireGuard peer it reserved; `404` if already used |
 | `POST`   | `/v1/nodes/events`              | Record a node event                                                       |
 | `GET`    | `/v1/nodes/events`              | List node events (deploy steps, join failures, SSH updates). Optional `?node_id=` or `?identifier=` (IP or hostname); without either, every node's events — see note below |
-| `POST`   | `/v1/nodes`                     | Create node                                                               |
+| `POST`   | `/v1/nodes`                     | Create node; `409` when another node has the `name`                       |
 | `GET`    | `/v1/nodes`                     | List nodes                                                                |
 | `GET`    | `/v1/nodes/{id}`                | Get node                                                                  |
 | `PATCH`  | `/v1/nodes/{id}`                | Update the node's display name (`{"name": "..."}`) — see note below       |
@@ -129,7 +129,11 @@ A node carries two separate labels, and only one of them is yours to set:
 
 `PATCH /v1/nodes/{id}` changes **only** `name`. It does not rename the machine, and it does not touch Docker Swarm or Kubernetes — a node renamed this way keeps the same `hostname` everywhere else.
 
+A node is shown by its `name`, else by its `hostname`, and a node in a path (`{id}`) or a request body (`node_id`, `node_ids`) is found the same way: by its ID, else its `name`, else its `hostname`. A name always wins over another node's hostname. Names are unique, hostnames are not: a hostname more than one node has names none of them, and the request is refused with `409` (`hostname ubuntu is used by nodes node-1be6a6fd, node-77c0e2a4: use the node's ID`), naming only the nodes you can read. A node nothing matches is `404` `node not found: <what was given>`. A new name is checked against names only.
+
 To rename the machine itself, change its OS hostname on the node (`hostnamectl set-hostname ...`) and restart Docker so the swarm picks it up. Nimbus notices on the next heartbeat from the swarm manager and updates its own record; swarm membership is tracked by the Docker node ID, which survives the rename.
+
+What a swarm manager or a cluster's control node reports about its machines is matched to nodes by Docker's node ID when Nimbus has it, else by hostname, among the nodes Nimbus knows are in that swarm or cluster first; a machine it does not know yet only by a hostname no other node has. A hostname several nodes have is never guessed: that machine is left out, and an event `hostname_clash` on the reporting node says so (`2 nodes are called ubuntu (node-1be6a6fd, node-77c0e2a4): swarm prod's member ubuntu was not matched; give them different hostnames`), once until it changes. Nor is a node that is a member of another swarm (for a swarm's report) or of another cluster (for a cluster's report) taken, by hostname or by Docker's node ID: an event `member_elsewhere` on the reporting node says so (`swarm prod's member raspberry-01 is node-1be6a6fd, a member of swarm lab, not of swarm prod: not matched`), once until it changes. The node stays in the other swarm or cluster until that one's own report no longer has it; the next report then takes it. A container's node is matched the same way, among the nodes of its swarm or cluster.
 
 ### Changing a node's IP
 
@@ -417,7 +421,7 @@ Logging in to nodes with `nimbus ssh login`. See [SSH to nodes](../guides/ssh.md
 | Method | Path | Description |
 |--------|------|-------------|
 | `POST` | `/v1/nodes/{id}/ssh-access` | Administrators: `{"enabled": true\|false}` turns logging in on or off for the node; answers `{"message", "task_id"}`, the node's `sync_ssh_accounts` task. `409` when the node is being removed or its agent cannot (update it first) |
-| `GET`  | `/v1/ssh/access` | The nodes the caller can log in to: `[{"node_id", "node_name", "status", "username", "roles"}]` |
+| `GET`  | `/v1/ssh/access` | The nodes the caller can log in to: `[{"node_id", "node_name", "name", "hostname", "status", "username", "roles"}]`. `node_name` is how the node is shown (its name, else its hostname); `name` is empty when it has none |
 | `POST` | `/v1/nodes/{id}/ssh/login` | `{"public_key"}`: a 5-minute certificate for one of the caller's registered keys, `{"node_id", "node_name", "username", "roles", "certificate", "valid_before", "port_forwarding", "host_keys"}`. Checked in this order: `409` SSH access not enabled on the node; `403` no `nimbus:ssh` scope for it; `400` not a public key; `403` not one of the caller's keys; `409` the node has reported no host keys yet. The first login to a node waits up to 30 s for the account: `409` when the node refuses it (an account Nimbus did not create, or a UID taken), `502` when the task failed, `504` when the node did not answer |
 | `GET`  | `/v1/nodes/{id}/ssh` | `Upgrade: nimbus-ssh`: the connection is relayed to the node's sshd through its agent tunnel (`101`). `426` without the upgrade; the same `409`/`403` as login. The session is audited and ends within 5 s when the caller's access to the node or the node's SSH access goes, or when a key it may have logged in with is removed |
 | `GET`  | `/v1/nodes/{id}/ssh-accounts` | Administrators: the Nimbus accounts on the node, as its agent last reported them, `[{"username", "uid", "state", "home", "user", "removable", "reported_at"}]`. `state` is `active`, `locked` (revoked) or `refused` (its name is now another user's); `user` is the email of the user who has the Linux username now; `removable` says whether `DELETE` takes it |
