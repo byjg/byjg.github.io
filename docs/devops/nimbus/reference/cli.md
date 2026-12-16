@@ -222,7 +222,7 @@ Runs the `docker` installed on this machine on the manager of a swarm (name or I
 | `list`           | List clusters, with the device plugin release (`GPU PLUGIN`) |                                |
 | `delete`         | Delete a cluster           | `[id]`                                                           |
 
-The verbs match `nimbus swarm`, so the same operation is spelled the same way whichever orchestrator it is on.
+The verbs match `nimbus swarm`, so the same operation is spelled the same way whichever orchestrator it is on. A swarm (`--swarm`) or a cluster (`--cluster`, `[id]`) is its ID or its name.
 
 `gpu-plugin upgrade` moves the NVIDIA device plugin of a cluster with GPU nodes to another release of NVIDIA's chart, resolved from `https://nvidia.github.io/k8s-device-plugin` the same way `gateway lb upgrade --cluster` resolves EasyHAProxy (see [Upgrading the load balancer](#upgrading-the-load-balancer)): no flags for the newest, `--version` for the newest chart shipping that plugin version, `--chart-version` for a chart. It is refused on a cluster without GPU nodes, which runs no plugin. See [GPU nodes](../guides/kubernetes.md#gpu-nodes-and-the-nvidia-device-plugin).
 

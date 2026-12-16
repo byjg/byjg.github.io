@@ -155,6 +155,8 @@ The IP change and the reissue are reported independently: if the certificate fai
 
 ## Swarm Groups
 
+`{id}` is a swarm's ID or name (names are unique).
+
 | Method   | Path                      | Description            |
 |----------|---------------------------|------------------------|
 | `POST`   | `/v1/swarms`              | Create swarm group     |
@@ -241,6 +243,8 @@ A profile has `"vms"`, the names of the VMs linked to it, and `"has_cloud_init"`
 its cloud-init is stored encrypted and never returned.
 
 ## Kubernetes (K3s)
+
+`{id}` is a cluster's ID or name (names are unique); `{nodeId}` is a node's ID, name or hostname.
 
 | Method   | Path                                              | Description                |
 |----------|---------------------------------------------------|----------------------------|
