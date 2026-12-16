@@ -108,8 +108,9 @@ load.sh remove -- --purge maven
 ## Documentation
 
 - [Script catalog](scripts/): one page per script, with its options and examples
-- [Docker-backed PHP and Node.js](docker-wrappers): packages, volumes, environment
-  variables and post-install scripts for `php-docker` and `node-docker`
+- [Docker-backed PHP and Node.js](docker-wrappers): the version of each project
+  (`.php-version`, `.nvmrc`, `.java-version`), packages, volumes, environment variables and
+  post-install scripts for `php-docker` and `node-docker`
 - [Signed downloads](signatures): what is signed, with which key, how to check the
   installer by hand, and what to do when a check fails
 
