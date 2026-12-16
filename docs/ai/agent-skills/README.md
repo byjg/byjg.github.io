@@ -5,6 +5,8 @@ tags: [ai]
 
 # Agent Skills
 
+![Agent Skills: a puzzle piece the coding agent plugs in](logo.svg)
+
 Skills that teach a coding agent (Claude Code, Codex, Cursor, ...) how to work with the
 ByJG components. Each one is maintained in the repository of the component it describes
 and published to [byjg/skills](https://github.com/byjg/skills), the `byjg`

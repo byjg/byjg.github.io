@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" role="img" aria-labelledby="title desc">
+  <title id="title">Agent Skills</title>
+  <desc id="desc">A violet puzzle piece with amber sparks: a skill the coding agent plugs in.</desc>
+
+  <!-- A skill is a piece the agent plugs in; the sparks are the agent. -->
+  <defs>
+    <mask id="socket">
+      <rect width="200" height="200" fill="#FFFFFF"/>
+      <circle cx="28" cy="122" r="20" fill="#000000"/>
+    </mask>
+  </defs>
+  <g fill="#8B5CF6" mask="url(#socket)">
+    <rect x="28" y="70" width="104" height="104" rx="16"/>
+    <circle cx="80" cy="70" r="22"/>
+    <circle cx="132" cy="122" r="22"/>
+  </g>
+  <path d="M0 -1 C0.15 -0.25 0.25 -0.15 1 0 C0.25 0.15 0.15 0.25 0 1 C-0.15 0.25 -0.25 0.15 -1 0 C-0.25 -0.15 -0.15 -0.25 0 -1 Z" transform="translate(152 48) scale(28)" fill="#F59E0B"/>
+  <path d="M0 -1 C0.15 -0.25 0.25 -0.15 1 0 C0.25 0.15 0.15 0.25 0 1 C-0.15 0.25 -0.25 0.15 -1 0 C-0.25 -0.15 -0.15 -0.25 0 -1 Z" transform="translate(180 90) scale(13)" fill="#F59E0B"/>
+</svg>
