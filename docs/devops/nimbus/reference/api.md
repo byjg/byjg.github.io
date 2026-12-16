@@ -55,7 +55,7 @@ Used by agents. Requires mutual TLS with a valid client certificate. All but `/v
 | `POST`   | `/v1/nodes/{id}/uncordon`       | Put a cordoned or drained node back into service                          |
 | `POST`   | `/v1/nodes/{id}/vm-host`        | Make a node a VM host (`{"bridge"}`: a bridge on the node; empty, Nimbus creates `nimbus-br0`). `202`; `409` with the reason when the node cannot be one |
 | `DELETE` | `/v1/nodes/{id}/vm-host`        | Make a VM host an ordinary node again, removing the bridge Nimbus created (`202`) |
-| `POST`   | `/v1/nodes/{id}/gpu-overcommit` | Set GPU overcommit factor (`{"gpu_overcommit_factor": N}`, N ∈ {1,2,4,8}) |
+| `POST`   | `/v1/nodes/{id}/gpu-overcommit` | Set GPU overcommit factor (`{"gpu_overcommit_factor": N}`, N ∈ {1,2,4,8}). On a cluster only that node's device plugin config changes |
 | `POST`   | `/v1/nodes/{id}/update-agent`   | Queue an agent binary update on the node (no SSH; node must be `ready`)   |
 | `POST`   | `/v1/nodes/{id}/update-ssh`     | Update the agent binary and client certificate over SSH from the control plane, in the background (`202`); for an agent that is down. Takes the SSH credential fields below |
 | `POST`   | `/v1/nodes/{id}/os-update`      | Queue a full OS package upgrade; node enters `needs_reboot` if a reboot is required |
@@ -246,7 +246,7 @@ its cloud-init is stored encrypted and never returned.
 |----------|---------------------------------------------------|----------------------------|
 | `POST`   | `/v1/kubernetes/clusters`                         | Create cluster. `409` when a node is in a swarm or another cluster, or is a VM host: a node belongs to one group at most |
 | `GET`    | `/v1/kubernetes/clusters`                         | List clusters              |
-| `GET`    | `/v1/kubernetes/clusters/{id}`                    | Get cluster                |
+| `GET`    | `/v1/kubernetes/clusters/{id}`                    | Get cluster. `gpu_plugin` (`{"version", "chart_version"}`) is the NVIDIA device plugin release it runs; absent when it runs none or Nimbus did not record it |
 | `DELETE` | `/v1/kubernetes/clusters/{id}`                    | Delete cluster             |
 | `GET`    | `/v1/kubernetes/clusters/{id}/kubeconfig`         | Get kubeconfig (`read` level). `?context=NAME`: the CLI context `kubectl` gets its tokens from |
 | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | `/v1/kubernetes/clusters/{id}/proxy/*` | Pass the request on to the cluster's own API, as the caller (`read` level; Kubernetes decides the rest). `409` when the node's agent is too old, `503` when it is not connected, `400` for `Impersonate-*` headers |
@@ -258,6 +258,7 @@ its cloud-init is stored encrypted and never returned.
 | `POST`   | `/v1/kubernetes/clusters/{id}/lb`                 | Deploy EasyHAProxy on the cluster |
 | `DELETE` | `/v1/kubernetes/clusters/{id}/lb`                 | Remove it                  |
 | `POST`   | `/v1/kubernetes/clusters/{id}/lb/upgrade`         | Move it to another release; body `{"version", "chart_version"}`, empty for the newest |
+| `POST`   | `/v1/kubernetes/clusters/{id}/gpu-plugin/upgrade` | Move the NVIDIA device plugin to another release (`k8s:gpu-plugin-upgrade`, `operate`); body `{"version", "chart_version"}`, empty for the newest. Runs on the control node; the release is recorded once it went through. `400` for a version not published, `409` without a GPU node, `502` when the chart index cannot be read |
 | `POST`   | `/v1/kubernetes/clusters/{id}/volumes`            | Attach NFS volume (PV+PVC) |
 | `DELETE` | `/v1/kubernetes/clusters/{id}/volumes/{volumeId}` | Detach volume              |
 

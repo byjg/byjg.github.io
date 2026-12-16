@@ -150,6 +150,8 @@ nimbus node gpu-overcommit NODE_ID 4
 
 This advertises each physical GPU as 4 virtual slots. With a single GPU and overcommit=4, up to 4 containers can each request `--gpu 1`.
 
+The factor is the node's own. On Kubernetes it picks the node's config of the NVIDIA device plugin, so GPU nodes of one cluster can each have a different factor; see [GPU nodes and the NVIDIA device plugin](kubernetes.md#gpu-nodes-and-the-nvidia-device-plugin).
+
 > **Warning:** Time-slicing provides NO memory isolation. All containers sharing a GPU see the full VRAM but share it with others. Set the overcommit factor based on your workloads' known VRAM usage.
 
 Allowed values: `1`, `2`, `4`, `8`.

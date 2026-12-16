@@ -319,6 +319,8 @@ Nimbus gives each level on a K3s cluster the role Kubernetes already defines for
 
 The agent on the control node creates the bindings that are missing: when the cluster is created, and on a cluster that already exists, after the agent is updated or restarted. A binding that exists under one of these names is left as it is. If they cannot be created, the node gets a `cluster_access_error` event and the agent keeps trying.
 
+Upgrading what Nimbus installs on a cluster, its load balancer (`k8s:lb-upgrade`) or its NVIDIA device plugin (`k8s:gpu-plugin-upgrade`), is an `operate` action.
+
 Every level can download the kubeconfig (`k8s:kubeconfig` is a `read` action). It holds no credentials: `kubectl` asks Nimbus for a token of the user's own. The same goes for `nimbus kubectl` (`k8s:kubectl`), which needs no direct connection to the cluster.
 
 Kubernetes reads the scopes from that token, which lasts up to one hour. A scope you remove stops working in the Nimbus API at once, but in `kubectl` only when the user's current token expires.

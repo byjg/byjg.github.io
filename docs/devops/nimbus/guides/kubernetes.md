@@ -158,6 +158,19 @@ An upgrade moves the Helm chart and the image together; see [Upgrading the load 
 
 The web UI has the same on the cluster's detail page, under **Load Balancer**. Removing one leaves every workload running; what stops is the ingress in front of them.
 
+### GPU nodes and the NVIDIA device plugin
+
+A cluster's GPU nodes are served by NVIDIA's device plugin, which advertises their GPUs to Kubernetes as `nvidia.com/gpu`. Nimbus installs it from NVIDIA's chart (`nvidia-device-plugin` from `https://nvidia.github.io/k8s-device-plugin`) through K3s's Helm controller, as it installs EasyHAProxy: the `HelmChart` `nvidia-device-plugin` in the namespace of the same name. It is installed with the cluster's first GPU node, whichever node that is, and pinned to the newest chart of that day; a cluster without GPU nodes never gets it. If NVIDIA's chart index cannot be reached then, the newest chart is installed unpinned and no release is recorded; the next factor change records the newest release of its day, which is not the one running if NVIDIA published another in between. `nimbus k8s gpu-plugin upgrade` puts the cluster on a known release. Each GPU node is labelled `gpu=true` (the plugin and GPU workloads run only there).
+
+The GPU overcommit factor is per node, also on Kubernetes. The chart holds one config per factor, `x1`, `x2`, `x4` and `x8` (time-slicing each GPU in that many `nvidia.com/gpu`; `x1` shares nothing), and each GPU node is labelled `nvidia.com/device-plugin.config=x<factor>`. `nimbus node gpu-overcommit NODE_ID 4` changes that node's label only; the plugin on it picks the new config up without touching the other nodes.
+
+```bash
+nimbus k8s list                                    # GPU PLUGIN: the release it runs
+nimbus k8s gpu-plugin upgrade --cluster CLUSTER_ID # move it to the newest release
+```
+
+An upgrade moves the chart and the plugin's image together, on every GPU node, and each node keeps its factor. The web UI has the same on the cluster's page, under **GPU Device Plugin**. A cluster that ran the device plugin Nimbus deployed before the chart (a `nvidia-device-plugin-daemonset` DaemonSet in `kube-system`, with one factor for all its nodes) has it removed when the chart is installed, at its next factor change or upgrade, so two plugins never serve the same GPUs.
+
 ### HTTPS with your own certificates
 
 A certificate registered with `nimbus certificate create` is served, through the Ingresses that name it, by the load balancer of each cluster it names with `--cluster` (changed later with `nimbus certificate update <id> --cluster ...`); no other cluster gets it or its private key. Naming a cluster needs `use` on it. The certificate is created as the `kubernetes.io/tls` Secret `nimbus-cert-<domain>` (a wildcard's `*` written `wildcard`) in the namespaces given with `--namespace`, `default` when none is, like `nimbus secret` and `nimbus config`. A namespace that does not exist on a cluster is skipped, not created; it gets the Secret at the next sync, which follows every `nimbus service deploy` on that cluster and every certificate change. `nimbus certificate list` shows the Secret name.

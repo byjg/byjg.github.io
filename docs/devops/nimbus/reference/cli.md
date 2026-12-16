@@ -93,7 +93,7 @@ Show client and server versions.
 | `ssh-account remove` | Delete a former user's account from the node, revoked and no user's any longer; an active account, or one Nimbus did not create, is refused. Waits for the node's answer (administrators) | `NODE`, `USERNAME`, `--home` (also delete its home) |
 | `delete`         | Delete a node                 | `[id]`                                                                                                         |
 | `set-ip`         | Change a node's IP / pinned interface | `[node-id]`, `--ip`, `--interface`, `--regenerate-cert`                                                |
-| `gpu-overcommit` | Set GPU overcommit factor     | `[node-id]` `[factor]` (1, 2, 4, or 8)                                                                         |
+| `gpu-overcommit` | Set GPU overcommit factor     | `[node-id]` `[factor]` (1, 2, 4, or 8); asks first, `--yes` skips that                                          |
 
 A node argument (`NODE`, `[id]`, `[node-id-or-name]`) is the node's ID, its name, or its hostname, which is how a node without a name is listed. A hostname more than one node has is refused, naming the nodes: use the ID then.
 
@@ -218,10 +218,18 @@ Runs the `docker` installed on this machine on the manager of a swarm (name or I
 | `remove-node`    | Remove worker node         | `--cluster` (required), `--node` (required)                      |
 | `promote`        | Promote a worker to control-plane | `--cluster` (required), `--node` (required)               |
 | `demote`         | Demote a control-plane node back to worker | `--cluster` (required), `--node` (required)      |
-| `list`           | List clusters              |                                                                  |
+| `gpu-plugin upgrade` | Move the NVIDIA device plugin to another release | `--cluster` (required), `--version`, `--chart-version` |
+| `list`           | List clusters, with the device plugin release (`GPU PLUGIN`) |                                |
 | `delete`         | Delete a cluster           | `[id]`                                                           |
 
 The verbs match `nimbus swarm`, so the same operation is spelled the same way whichever orchestrator it is on.
+
+`gpu-plugin upgrade` moves the NVIDIA device plugin of a cluster with GPU nodes to another release of NVIDIA's chart, resolved from `https://nvidia.github.io/k8s-device-plugin` the same way `gateway lb upgrade --cluster` resolves EasyHAProxy (see [Upgrading the load balancer](#upgrading-the-load-balancer)): no flags for the newest, `--version` for the newest chart shipping that plugin version, `--chart-version` for a chart. It is refused on a cluster without GPU nodes, which runs no plugin. See [GPU nodes](../guides/kubernetes.md#gpu-nodes-and-the-nvidia-device-plugin).
+
+```bash
+nimbus k8s gpu-plugin upgrade --cluster CLUSTER_ID                    # newest release
+nimbus k8s gpu-plugin upgrade --cluster CLUSTER_ID --version 0.17.0   # a given device plugin version
+```
 
 `--lb` deploys EasyHAProxy on the cluster, exactly as `swarm create --lb` does for a swarm. Without it the cluster has no ingress controller, and a manifest's Ingress objects are not served by anything — a valid choice when ingress is handled elsewhere. One can be added or removed later with `nimbus gateway lb set --cluster CLUSTER_ID` and `nimbus gateway lb delete --cluster CLUSTER_ID`.
 
