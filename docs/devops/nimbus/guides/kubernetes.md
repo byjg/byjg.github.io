@@ -22,6 +22,8 @@ For a highly available control plane (embedded etcd, required for promote/demote
 nimbus k8s create --name dev-k8s --nodes NODE1_ID,NODE2_ID --ha
 ```
 
+A node belongs to one Kubernetes cluster or one swarm at most, never both and never two: a node that is already in a swarm or in another cluster is refused (`409`, naming the group it is in), and so is a VM host. This holds for `create` and `add-node`; remove the node from its group first. The web UI offers only nodes that are ready and in no group.
+
 `--lb` deploys EasyHAProxy as the cluster's ingress controller — see [load balancing](#load-balancing) for what it does and how to add or remove one later.
 
 ## Get kubeconfig

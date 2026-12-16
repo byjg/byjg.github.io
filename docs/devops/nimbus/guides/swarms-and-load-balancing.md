@@ -33,6 +33,8 @@ nimbus swarm add-node --swarm SWARM_ID --node NODE_ID
 
 The first node becomes the manager; additional nodes join as workers.
 
+A node belongs to one swarm or one Kubernetes cluster at most, never both and never two: a node that is already in another swarm or in a cluster is refused (`409`, naming the group it is in), and so is a VM host. Remove it from there first. The web UI offers only nodes that are ready and in no group.
+
 The join runs on the node in the background. Once it succeeds, the node's local DNS is pointed at the manager for the swarm's domain. If it fails, the node is taken out of the swarm and the swarm keeps its status. The reason is recorded as a `swarm_join_failed` event:
 
 ```bash

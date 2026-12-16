@@ -68,7 +68,7 @@ Used by agents. Requires mutual TLS with a valid client certificate. All but `/v
 | `DELETE` | `/v1/nodes/{id}`                | Delete node                                                               |
 | `POST`   | `/v1/nodes/{id}/cert`           | Issue client certificate                                                  |
 | `POST`   | `/v1/nodes/{id}/cert/revoke`    | Revoke certificates                                                       |
-| `POST`   | `/v1/nodes/{id}/unmanaged`      | Scan for workloads DockNimbus did not create (`?backend=swarm\|k8s`); returns a `task_id` |
+| `POST`   | `/v1/nodes/{id}/unmanaged`      | Scan for workloads DockNimbus did not create (`?backend=swarm\|k8s`); returns a `task_id`. A `k8s` scan runs on the node's cluster control node; `409` when the node is in no cluster |
 | `GET`    | `/v1/nodes/{id}/unmanaged/{taskId}` | Result of that scan — see note below                                  |
 
 ### Listing node events
@@ -160,7 +160,7 @@ The IP change and the reissue are reported independently: if the certificate fai
 | `POST`   | `/v1/swarms`              | Create swarm group     |
 | `GET`    | `/v1/swarms`              | List swarms            |
 | `GET`    | `/v1/swarms/{id}`         | Get swarm              |
-| `POST`   | `/v1/swarms/{id}/join`    | Add node to swarm      |
+| `POST`   | `/v1/swarms/{id}/join`    | Add node to swarm. `409` when the node is in another swarm or a cluster, or is a VM host |
 | `POST`   | `/v1/swarms/{id}/leave`   | Remove node from swarm |
 | `DELETE` | `/v1/swarms/{id}`         | Delete swarm (`202` while its nodes leave, `200` when already gone) |
 | `GET`    | `/v1/swarms/{id}/members` | List swarm members     |
@@ -244,13 +244,13 @@ its cloud-init is stored encrypted and never returned.
 
 | Method   | Path                                              | Description                |
 |----------|---------------------------------------------------|----------------------------|
-| `POST`   | `/v1/kubernetes/clusters`                         | Create cluster             |
+| `POST`   | `/v1/kubernetes/clusters`                         | Create cluster. `409` when a node is in a swarm or another cluster, or is a VM host: a node belongs to one group at most |
 | `GET`    | `/v1/kubernetes/clusters`                         | List clusters              |
 | `GET`    | `/v1/kubernetes/clusters/{id}`                    | Get cluster                |
 | `DELETE` | `/v1/kubernetes/clusters/{id}`                    | Delete cluster             |
 | `GET`    | `/v1/kubernetes/clusters/{id}/kubeconfig`         | Get kubeconfig (`read` level). `?context=NAME`: the CLI context `kubectl` gets its tokens from |
 | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | `/v1/kubernetes/clusters/{id}/proxy/*` | Pass the request on to the cluster's own API, as the caller (`read` level; Kubernetes decides the rest). `409` when the node's agent is too old, `503` when it is not connected, `400` for `Impersonate-*` headers |
-| `POST`   | `/v1/kubernetes/clusters/{id}/nodes`              | Add worker node. It gets the K3s version the cluster runs; `409` while that is not known, because the control node's agent is too old |
+| `POST`   | `/v1/kubernetes/clusters/{id}/nodes`              | Add worker node. It gets the K3s version the cluster runs; `409` while that is not known, because the control node's agent is too old, and when the node is in a swarm or another cluster, or is a VM host |
 | `GET`    | `/v1/kubernetes/clusters/{id}/nodes`              | List cluster nodes         |
 | `DELETE` | `/v1/kubernetes/clusters/{id}/nodes/{nodeId}`     | Remove worker node         |
 | `POST`   | `/v1/kubernetes/clusters/{id}/nodes/{nodeId}/promote` | Make a worker a control-plane node (HA clusters). `409` while a node of the cluster is being removed, promoted or demoted |
