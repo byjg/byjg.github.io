@@ -29,6 +29,14 @@ SKILLS_REPOSITORY = "byjg/skills"
 CATALOG = "byjg"
 SITE_URL = "https://opensource.byjg.com"
 PAGES_URL = f"{SITE_URL}/docs/ai/agent-skills"
+LOGO = "logo.svg"
+
+
+def logo_lines(skills_dir):
+    """The catalog logo, kept at the root of byjg/skills, which publishing leaves alone."""
+    if not os.path.isfile(os.path.join(skills_dir, LOGO)):
+        return []
+    return [f"![Agent Skills: a puzzle piece the coding agent plugs in]({LOGO})", ""]
 
 
 def read_front_matter(path):
@@ -146,9 +154,7 @@ def install_lines(name):
 
 
 def write_readme(skills_dir, plugins):
-    lines = [
-        "# ByJG Agent Skills",
-        "",
+    lines = ["# ByJG Agent Skills", ""] + logo_lines(skills_dir) + [
         "[![Sponsor](https://img.shields.io/badge/Sponsor-%23ea4aaa?logo=githubsponsors&logoColor=white&labelColor=0d1117)](https://github.com/sponsors/byjg)",
         "[![Opensource ByJG](https://img.shields.io/badge/opensource-byjg-success.svg)](https://opensource.byjg.com)",
         f"[![GitHub source](https://img.shields.io/badge/Github-source-informational?logo=github)](https://github.com/{SKILLS_REPOSITORY}/)",
@@ -221,6 +227,8 @@ def pages(skills_dir, site_dir):
     target = os.path.join(site_dir, "docs", "ai", "agent-skills")
     shutil.rmtree(target, ignore_errors=True)
     os.makedirs(target)
+    if os.path.isfile(os.path.join(skills_dir, LOGO)):
+        shutil.copy(os.path.join(skills_dir, LOGO), target)
     index = [
         "---",
         "sidebar_key: agent-skills",
@@ -229,6 +237,7 @@ def pages(skills_dir, site_dir):
         "",
         "# Agent Skills",
         "",
+    ] + logo_lines(skills_dir) + [
         "Skills that teach a coding agent (Claude Code, Codex, Cursor, ...) how to work with the",
         "ByJG components. Each one is maintained in the repository of the component it describes",
         f"and published to [{SKILLS_REPOSITORY}](https://github.com/{SKILLS_REPOSITORY}), the `{CATALOG}`",
