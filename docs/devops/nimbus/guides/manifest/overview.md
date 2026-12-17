@@ -37,7 +37,7 @@ nimbus manifest remove --file infra.yaml
 Resources are provisioned in this order and removed in reverse:
 
 ```
-Nodes -> Volumes -> Swarms -> Kubernetes -> S3 -> Compute -> Services
+Nodes -> Volumes -> Swarms -> Secrets and configs -> Kubernetes -> S3 -> Compute -> Services
 ```
 
 ### Idempotent apply
@@ -47,6 +47,7 @@ Running `nimbus manifest apply` multiple times is safe:
 - **Nodes** — Skipped if the IP already exists and the node is ready
 - **Volumes** — Skipped if already active; errors if `node` or `folder` changed
 - **Swarms / Kubernetes** — Skipped if they exist; node membership is reconciled (adds missing, removes extra)
+- **Secrets and configs** — Updated only if the value changed, redeploying the services that use them
 - **S3** — Skipped if already exists
 - **Compute** — Skipped if unchanged; recreated if configuration drifted; scaled if only replicas changed
 - **Services** — Always re-deployed (compose stacks are inherently idempotent)
@@ -61,7 +62,7 @@ Swarm and Kubernetes cluster node membership is reconciled to match the manifest
 
 ### External resources
 
-Any node, volume, swarm, or Kubernetes cluster can be marked as `external: true` to reference an existing resource by name without managing its lifecycle. External resources are never created, modified, or deleted — they are simply looked up and made available for other sections to reference.
+Any node, volume, swarm, Kubernetes cluster, secret, or config can be marked as `external: true` to reference an existing resource by name without managing its lifecycle. External resources are never created, modified, or deleted — they are simply looked up and made available for other sections to reference.
 
 ```yaml
 nodes:
@@ -99,6 +100,8 @@ nimbus manifest apply --file infra.yaml --prune
 Any `${VAR}` in the manifest is replaced before parsing. Variables are resolved from `--env` flags first, then OS environment variables. Unresolved variables are left as-is.
 
 The values passed with `--env` are stored encrypted with the manifest, so the next apply only needs the ones that change. They are never shown again: the API returns their names (`env_names`), and in the dashboard editor a stored variable left empty keeps its value.
+
+A variable used in a service becomes part of its compose file, which anyone with `read` on the service can see. Give passwords to services through [`secrets`](reference.md#secrets-and-configs) instead.
 
 ## Drift
 

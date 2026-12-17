@@ -42,6 +42,19 @@ Names follow the backend:
 - **Swarm:** letters, digits, `-`, `_` and `.`, up to 52 characters.
 - **Cluster:** a Kubernetes object name: lowercase letters, digits, `-` and `.`.
 
+## Create with a manifest
+
+A [Nimbus manifest](manifest/reference.md#secrets-and-configs) can declare them next to the services that use them:
+
+```yaml
+secrets:
+  db_password:
+    swarm: prod
+    value: ${DB_PASSWORD}
+```
+
+Applying it again updates only the values that changed, and removing the manifest removes them.
+
 ## Use it from a Compose stack
 
 Declare it `external` at the top level under its Nimbus name, and list it on the services that read it:

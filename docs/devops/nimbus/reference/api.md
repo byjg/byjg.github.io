@@ -288,7 +288,7 @@ The same endpoints under `/v1/secrets` and `/v1/configs`. Values are base64 in `
 | `POST`   | `/v1/secrets`         | Create: `name`, `swarm_id` **or** `cluster_id` (+ `namespace`), `data`                |
 | `GET`    | `/v1/secrets`         | List, each with `services` (the services using it)                                   |
 | `GET`    | `/v1/secrets/{id}`    | Get one                                                                              |
-| `PUT`    | `/v1/secrets/{id}`    | Replace the value (`data`); the services using it are redeployed                     |
+| `PUT`    | `/v1/secrets/{id}`    | Replace the value (`data`); the services using it are redeployed. With `"if_changed": true`, sending the stored value changes nothing |
 | `DELETE` | `/v1/secrets/{id}`    | Delete; `409` naming the services while any uses it                                  |
 
 Create body: `name`, `node_id`, `folder`, and `type`: `"nfs"` (default) or `"local"`. The type is

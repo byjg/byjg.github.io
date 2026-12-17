@@ -37,7 +37,7 @@ nimbus manifest remove --file infra.yaml
 A manifest has the following top-level sections, each optional. Resources are provisioned in this order and removed in reverse:
 
 ```
-nodes -> volumes -> swarms -> kubernetes -> s3 -> compute -> services
+nodes -> volumes -> swarms -> secrets and configs -> kubernetes -> s3 -> compute -> services
 ```
 
 ### `name`
@@ -187,6 +187,51 @@ certificates:
 
 A certificate that lists no swarm or cluster is served by no load balancer. The swarms and clusters are added once they exist; a certificate already registered keeps where else it was served. A domain already registered is otherwise reused as it is: changing `namespaces` later needs the certificate deleted and applied again.
 
+### `secrets` and `configs`
+
+[Secrets and configs](../secrets) that services read by name. Both sections have the same fields:
+
+```yaml
+secrets:
+  db_password:                 # the name services use
+    swarm: prod
+    value: ${DB_PASSWORD}      # nimbus manifest apply --env DB_PASSWORD=...
+  api-key:
+    k8s: cluster1
+    namespace: web
+    file: ./api-key.txt        # read by the CLI
+
+configs:
+  nginx-conf:
+    swarm: prod
+    file: ./nginx.conf
+
+services:
+  app:
+    swarm: prod
+    compose:
+      services:
+        web:
+          image: nginx:latest
+          secrets: [db_password]
+      secrets:
+        db_password:
+          external: true
+```
+
+| Field | Description |
+|-------|-------------|
+| `swarm` or `k8s` | Swarm or cluster alias it is created on |
+| `namespace` | Namespace on the cluster. Default: `default` |
+| `value` | The value. A secret's must come from a variable: written in the file, it would be stored with the manifest. Quotes, `#` and line breaks in the variable are kept |
+| `file` | A file on the machine running the CLI, up to 500 KB, binary or not |
+| `external` | `true` to use one the manifest did not create |
+
+- **Applying again** updates only the values that changed, and redeploys the services using them.
+- **A file is sent by the CLI only.** Applying from the dashboard keeps the value the secret has.
+- **A name already in use** by a secret the manifest did not create stops the apply before anything changes. Mark it `external: true` to use it as it is.
+- The manifest owns what it creates: `--prune` and `nimbus manifest remove` delete it, after the services that use it.
+
 ### `kubernetes`
 
 K3s Kubernetes clusters. The first node becomes the control plane; additional nodes join as agents.
@@ -317,7 +362,7 @@ services:
 
 ## External Resources
 
-Any node, volume, swarm, or Kubernetes cluster can be marked as `external: true` to reference an existing resource by name instead of creating it. External resources:
+Any node, volume, swarm, Kubernetes cluster, secret, or config can be marked as `external: true` to reference an existing resource by name instead of creating it. External resources:
 
 - Must already exist in the API (looked up by the manifest alias as the resource name; a node also by its hostname, how a node without a name is listed)
 - Are never created, modified, or deleted by `apply` or `remove`
@@ -402,6 +447,7 @@ Running `nimbus manifest apply` multiple times is safe:
 - **Nodes**: Skipped if the IP already exists and the node is ready
 - **Volumes**: Skipped if already active; errors if `node` or `folder` changed
 - **Swarms/Kubernetes**: Skipped if they exist; node membership is reconciled (adds missing, removes extra)
+- **Secrets and configs**: Updated only if the value changed, redeploying the services that use them
 - **S3**: Skipped if already exists
 - **Compute**: Skipped if unchanged; recreated if configuration drifted; scaled if only replicas changed
 - **Services**: Always re-deployed (compose stacks are inherently idempotent)
@@ -411,7 +457,7 @@ Running `nimbus manifest apply` multiple times is safe:
 When using `--prune`, DockNimbus tracks which resources belong to a manifest by tagging them with the manifest `name`. Resources that are tagged with the manifest name but no longer declared in the YAML are deleted in reverse dependency order:
 
 ```
-services -> compute -> kubernetes -> s3 -> swarms -> volumes -> nodes
+services -> secrets and configs -> compute -> kubernetes -> s3 -> swarms -> volumes -> nodes
 ```
 
 This is useful when you remove a section from your manifest and want the corresponding resources cleaned up automatically.

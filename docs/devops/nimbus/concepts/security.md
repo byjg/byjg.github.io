@@ -67,7 +67,7 @@ The control plane encrypts these secrets in its database with AES-256-GCM, under
 
 Configs are **not** encrypted.
 
-Encryption protects a copy of the database, not what the API answers. The values of a stack's or a manifest's `--env` are never returned, only the names of a manifest's. But a stack's compose file is returned as stored to whoever has `read` on the service, with any password written in it, or filled into it from a manifest's `${VAR}`. Put passwords in a [secret](../guides/secrets) instead.
+Encryption protects a copy of the database, not what the API answers. The values of a stack's or a manifest's `--env` are never returned, only the names of a manifest's. But a stack's compose file is returned as stored to whoever has `read` on the service, with any password written in it, or filled into it from a manifest's `${VAR}`. Put passwords in a [secret](../guides/secrets) instead, which a manifest can [declare](../guides/manifest/reference.md#secrets-and-configs) too.
 
 The database file itself (`nimbus.db`) is readable by its owner only. Users' passwords and refresh tokens are kept as hashes that cannot be used to sign in.
 
