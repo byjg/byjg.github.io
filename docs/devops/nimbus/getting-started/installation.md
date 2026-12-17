@@ -32,9 +32,27 @@ On the control plane machine:
   </TabItem>
 </Tabs>
 
-The API server starts automatically on `:8443` with auto-generated TLS certificates.
+### 3. Choose the nodes' subnet (optional)
 
-### 3. Install the CLI
+The nodes talk to each other over WireGuard, with addresses from a subnet of their own. On its first start, the API server picks a random one that is free on this machine (e.g. `10.137.52.0/24`), so two installs do not normally end up with the same addresses.
+
+To choose it yourself, run this **before the first start**:
+
+```bash
+sudo nimbus-api init --wireguard-subnet 10.120.50.0/24
+```
+
+Choose it when the nodes or your devices are on networks this machine does not know about: every node routes the whole `/16` around the subnet (`10.120.0.0/16` here) into WireGuard, so no other network they need may be inside it. [Configuration](../reference/configuration.md#the-nodes-subnet) has the rules. It cannot be changed once the control plane is running.
+
+### 4. Start the API server
+
+```bash
+sudo systemctl enable --now nimbus-api nimbus-gui
+```
+
+The API server listens on `:8443` with auto-generated TLS certificates, and the dashboard on `:9443`.
+
+### 5. Install the CLI
 
 On your workstation (or the same machine):
 

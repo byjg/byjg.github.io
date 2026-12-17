@@ -10,7 +10,7 @@ This document maps every place in the system where an IP address is chosen for n
 
 ## Design Principle
 
-All inter-node traffic flows through the **WireGuard overlay network** (`10.106.103.0/24`). This means Docker Swarm gossip/Raft, K3s API/kubelet, NFS mounts, and S3 endpoints are all encrypted in transit via WireGuard tunnels — never sent in the clear over public IPs.
+All inter-node traffic flows through the **WireGuard overlay network** ([`wireguard_subnet`](../reference/configuration.md#the-nodes-subnet), `10.106.103.0/24` in the examples here). This means Docker Swarm gossip/Raft, K3s API/kubelet, NFS mounts, and S3 endpoints are all encrypted in transit via WireGuard tunnels — never sent in the clear over public IPs.
 
 Public IPs are only used where traffic **must** originate or terminate outside the WireGuard network: the WireGuard UDP endpoints themselves, DNS responses for developer machines, Cloudflare records, and agent registration.
 

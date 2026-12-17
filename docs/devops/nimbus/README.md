@@ -59,6 +59,9 @@ User --> nimbus-gui (Web UI) -------^
 ```bash
 # Install
 sudo apt install nimbus-api nimbus    # or: sudo dnf install nimbus-api nimbus
+# Optional, before the first start: choose the nodes' WireGuard subnet (default: a random free one)
+# sudo nimbus-api init --wireguard-subnet 10.120.50.0/24
+sudo systemctl enable --now nimbus-api nimbus-gui
 
 # Bootstrap (prints credentials + connection config JSON), with the code from
 # "sudo cat /var/lib/nimbus/setup-code" on the server

@@ -45,7 +45,7 @@ The CLI signs each request with HMAC using the secret key from `nimbus configure
 
 ### Node ↔ Node (WireGuard)
 
-All inter-node traffic (Docker Swarm gossip, K3s API, NFS mounts, S3) flows through a full-mesh WireGuard VPN. The API server assigns overlay IPs from a configurable subnet (default: `10.106.103.0/24`) and distributes peer configurations to all nodes.
+All inter-node traffic (Docker Swarm gossip, K3s API, NFS mounts, S3) flows through a full-mesh WireGuard VPN. The API server assigns overlay IPs from [a subnet of the install's own](../reference/configuration.md#the-nodes-subnet) and distributes peer configurations to all nodes.
 
 See [Networking](networking) for a detailed IP interaction map.
 

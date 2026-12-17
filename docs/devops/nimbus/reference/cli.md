@@ -501,7 +501,7 @@ nodes:
 
 Manage TLS certificates for SNI-based multi-domain serving. Certificates are stored in the
 database and served immediately — no restart required. The default WireGuard IP cert
-(`10.106.103.1`) is built-in and cannot be deleted.
+(the control plane's, e.g. `10.120.50.1`) is built-in and cannot be deleted.
 
 The load balancers of the swarms (`--swarm`) and clusters (`--cluster`) a certificate names
 serve it too; no other load balancer gets it or its key, and one that names none is served by
@@ -569,7 +569,7 @@ A device name is 1 to 15 lowercase letters, digits and hyphens: it names the con
 nimbus wg keygen --name laptop
 nimbus wg enroll --name laptop
 sudo wg-quick up ./laptop.conf
-nimbus --context wg-laptop configure --api-url https://10.106.103.1:8443 --access-key KEY --secret-key SECRET
+nimbus --context wg-laptop configure --api-url https://<CONTROL_PLANE_WG_IP>:8443 --access-key KEY --secret-key SECRET
 nimbus --context wg-laptop node list
 ```
 

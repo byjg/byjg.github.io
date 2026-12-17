@@ -6,8 +6,8 @@ title: "Exposing OIDC/OAuth2 Publicly"
 
 # Exposing OIDC/OAuth2 Publicly
 
-By default the Nimbus OIDC provider issues tokens with the WireGuard `.1` address as the
-issuer (`https://10.106.103.1:8443`). This is sufficient for K3s and agents — they
+By default the Nimbus OIDC provider issues tokens with the control plane's WireGuard address as the
+issuer (`https://<CONTROL_PLANE_WG_IP>:8443`; `nimbus node list` shows the address). This is sufficient for K3s and agents — they
 communicate internally — but browser-based SSO (S3 console login) requires users'
 browsers to reach the OIDC endpoints too.
 
@@ -114,15 +114,15 @@ static-httpserver \
   --tls-port 443 \
   --tls-cert-file /etc/letsencrypt/live/nimbus.example.com/fullchain.pem \
   --tls-key-file /etc/letsencrypt/live/nimbus.example.com/privkey.pem \
-  --proxy /.well-known/openid-configuration=https://10.106.103.1:8443/.well-known/openid-configuration \
-  --proxy /keys=https://10.106.103.1:8443/keys \
-  --proxy /authorize=https://10.106.103.1:8443/authorize \
-  --proxy /oauth/token=https://10.106.103.1:8443/oauth/token \
-  --proxy /login=https://10.106.103.1:8443/login \
-  --proxy /callback=https://10.106.103.1:8443/callback \
-  --proxy /userinfo=https://10.106.103.1:8443/userinfo \
-  --proxy /revoke=https://10.106.103.1:8443/revoke \
-  --proxy /end_session=https://10.106.103.1:8443/end_session \
+  --proxy /.well-known/openid-configuration=https://<CONTROL_PLANE_WG_IP>:8443/.well-known/openid-configuration \
+  --proxy /keys=https://<CONTROL_PLANE_WG_IP>:8443/keys \
+  --proxy /authorize=https://<CONTROL_PLANE_WG_IP>:8443/authorize \
+  --proxy /oauth/token=https://<CONTROL_PLANE_WG_IP>:8443/oauth/token \
+  --proxy /login=https://<CONTROL_PLANE_WG_IP>:8443/login \
+  --proxy /callback=https://<CONTROL_PLANE_WG_IP>:8443/callback \
+  --proxy /userinfo=https://<CONTROL_PLANE_WG_IP>:8443/userinfo \
+  --proxy /revoke=https://<CONTROL_PLANE_WG_IP>:8443/revoke \
+  --proxy /end_session=https://<CONTROL_PLANE_WG_IP>:8443/end_session \
   --proxy-ca /var/lib/nimbus/ca.crt
 ```
 
@@ -145,15 +145,15 @@ ExecStart=/usr/bin/static-httpserver \
   --tls-port 443 \
   --tls-cert-file /etc/letsencrypt/live/nimbus.example.com/fullchain.pem \
   --tls-key-file /etc/letsencrypt/live/nimbus.example.com/privkey.pem \
-  --proxy /.well-known/openid-configuration=https://10.106.103.1:8443/.well-known/openid-configuration \
-  --proxy /keys=https://10.106.103.1:8443/keys \
-  --proxy /authorize=https://10.106.103.1:8443/authorize \
-  --proxy /oauth/token=https://10.106.103.1:8443/oauth/token \
-  --proxy /login=https://10.106.103.1:8443/login \
-  --proxy /callback=https://10.106.103.1:8443/callback \
-  --proxy /userinfo=https://10.106.103.1:8443/userinfo \
-  --proxy /revoke=https://10.106.103.1:8443/revoke \
-  --proxy /end_session=https://10.106.103.1:8443/end_session \
+  --proxy /.well-known/openid-configuration=https://<CONTROL_PLANE_WG_IP>:8443/.well-known/openid-configuration \
+  --proxy /keys=https://<CONTROL_PLANE_WG_IP>:8443/keys \
+  --proxy /authorize=https://<CONTROL_PLANE_WG_IP>:8443/authorize \
+  --proxy /oauth/token=https://<CONTROL_PLANE_WG_IP>:8443/oauth/token \
+  --proxy /login=https://<CONTROL_PLANE_WG_IP>:8443/login \
+  --proxy /callback=https://<CONTROL_PLANE_WG_IP>:8443/callback \
+  --proxy /userinfo=https://<CONTROL_PLANE_WG_IP>:8443/userinfo \
+  --proxy /revoke=https://<CONTROL_PLANE_WG_IP>:8443/revoke \
+  --proxy /end_session=https://<CONTROL_PLANE_WG_IP>:8443/end_session \
   --proxy-ca /var/lib/nimbus/ca.crt
 Restart=on-failure
 RestartSec=5

@@ -153,7 +153,7 @@ A server without users writes a setup code to `/var/lib/nimbus/setup-code`, whic
 
 All inter-node traffic is encrypted via a full-mesh WireGuard VPN:
 
-- The API server allocates overlay IPs from a configurable subnet (default: `10.106.103.0/24`)
+- The API server allocates overlay IPs from [a subnet of the install's own](../reference/configuration.md#the-nodes-subnet)
 - The control plane generates each node's Curve25519 key pair when the node is added, and keeps it sealed (see [Secrets at rest](#secrets-at-rest))
 - Peer configurations are distributed to all nodes automatically
 - Docker Swarm gossip, K3s API, NFS mounts, and S3 traffic all route through the encrypted overlay. A volume is exported only to the nodes of the [swarms and clusters it is open to](../guides/volumes.md#swarms-and-clusters); those from before that could be chosen stay open to every node until you change it. A volume given [public access](../guides/volumes.md#public-access) is the opt-in exception: it is also exported, unencrypted and root-squashed, to the CIDRs it lists

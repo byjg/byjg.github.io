@@ -20,8 +20,8 @@ State files (database, TLS certs, keys) are stored in the data directory:
 listen: ":8443"
 db_path: "nimbus.db"                    # resolved to data directory
 admin_secret_key: "change-me-in-production"
-wireguard_subnet: "10.106.103.0/24"
-# client_subnet: "10.106.104.0/24"     # WireGuard access peers (people's devices)
+wireguard_subnet: "10.120.50.0/24"      # picked when the file is created
+# client_subnet: "10.120.51.0/24"      # WireGuard access peers (people's devices)
 # wireguard_public_endpoint: "vpn.example.com:51820"
 local_domain: "nimbus"
 # kubeconfig_endpoint: "public"         # "public", "overlay", or a specific IP
@@ -36,8 +36,8 @@ local_domain: "nimbus"
 | `listen` | `:8443` | API listen address |
 | `db_path` | `nimbus.db` | SQLite database path (resolved to data directory when relative) |
 | `admin_secret_key` | | Secret key used for initial bootstrap authentication |
-| `wireguard_subnet` | `10.106.103.0/24` | Subnet for WireGuard overlay IP allocation (the nodes) |
-| `client_subnet` | the `/24` after `wireguard_subnet` (`10.106.104.0/24`) | Subnet the [WireGuard access peers](../guides/wireguard-access) (people's devices) get their addresses from. It must lie inside the `/16` of `wireguard_subnet` (every WireGuard interface is that `/16`, so nodes route it with no change) and must **not overlap** `wireguard_subnet`: `/v1/internal/*` and NFS exports trust any address in `wireguard_subnet`. A `client_subnet` that is set and wrong (not a CIDR, outside the `/16`, overlapping `wireguard_subnet`, smaller than a `/30`) stops the API at startup. When it is unset and no default fits (`wireguard_subnet` is the whole `/16`, or its last `/24`) or `wireguard_subnet` is missing or invalid, the API starts as before with WireGuard access **off**: it logs a warning, enrolling and downloading a device's config answer `409` until `client_subnet` is set, and devices enrolled before stay listed and can be revoked but are left out of the control plane's WireGuard config |
+| `wireguard_subnet` | a random free `/24` | Subnet the nodes get their WireGuard addresses from. Set when the file is created: see [The nodes' subnet](#the-nodes-subnet) |
+| `client_subnet` | the `/24` after `wireguard_subnet` | Subnet the [WireGuard access peers](../guides/wireguard-access) (people's devices) get their addresses from. It must lie inside the `/16` of `wireguard_subnet` (every WireGuard interface is that `/16`, so nodes route it with no change) and must **not overlap** `wireguard_subnet`: `/v1/internal/*` and NFS exports trust any address in `wireguard_subnet`. A `client_subnet` that is set and wrong (not a CIDR, outside the `/16`, overlapping `wireguard_subnet`, smaller than a `/30`) stops the API at startup. When it is unset and no default fits (`wireguard_subnet` is the whole `/16`, or its last `/24`) or `wireguard_subnet` is missing or invalid, the API starts as before with WireGuard access **off**: it logs a warning, enrolling and downloading a device's config answer `409` until `client_subnet` is set, and devices enrolled before stay listed and can be revoked but are left out of the control plane's WireGuard config |
 | `wireguard_public_endpoint` | the control-plane node's address and `wireguard_port` | The control plane's WireGuard `host:port` as a device on the internet reaches it, written as the `Endpoint` of every access peer's config: a router's public address or DNS name and the UDP port it forwards to the control-plane node. A malformed value stops the API at startup |
 | `local_domain` | `nimbus` | Domain suffix for service DNS (e.g., `web-1.prod.nimbus`) |
 | `kubeconfig_endpoint` | `public` | IP used in kubeconfig: `"public"`, `"overlay"`, or a specific IP/hostname. A change applies to the next download, also for existing clusters |
@@ -45,13 +45,37 @@ local_domain: "nimbus"
 | `tls_key` | | Path to TLS private key |
 | `cors` | auto-detect | List of allowed CORS origins. If not set, allows any origin in the same /24 subnet as the server's local IPs |
 
+### The nodes' subnet
+
+`api.yaml` is created on the first start, with a random `wireguard_subnet` that is free on this machine. To choose it, create the file before the first start:
+
+```bash
+sudo nimbus-api init --wireguard-subnet 10.120.50.0/24
+```
+
+| Flag | Description |
+|------|-------------|
+| `--wireguard-subnet` | The subnet to use. Without it, `init` picks a random free one, as the first start does |
+
+Every node's WireGuard interface is the whole `/16` around the subnet, so the checks are on that `/16`. `init` refuses a subnet:
+
+- that is not a private IPv4 network between `/17` and `/29`, or leaves no `/24` after it in its `/16` for [people's devices](../guides/wireguard-access)
+- whose `/16` overlaps a network this machine is on or has a route to
+- whose `/16` is used by Docker Swarm (`10.0.0.0/16`) or K3s (`10.42.0.0/15`)
+
+It only sees the networks of this machine: check the ones of the other nodes and of the devices that will connect. Do not change `wireguard_subnet` once the control plane is running: the nodes keep the addresses they have.
+
+**Installs created before this** have `10.106.103.0/24`, and keep it when upgraded. A machine cannot be connected over WireGuard to two installs with the same subnet.
+
+If `api.yaml` is lost but the database is still there, the next start creates it again with the `/24` the nodes are in.
+
 ### OIDC issuer URL
 
 The OIDC provider is always enabled. The issuer URL is derived automatically from the WireGuard `.1` address — the API server's overlay IP, always reachable from all nodes and covered by the auto-generated TLS cert:
 
 | `wireguard_subnet`           | Issuer URL                   |
 |------------------------------|------------------------------|
-| `10.106.103.0/24` (default)  | `https://10.106.103.1:8443`  |
+| `10.120.50.0/24`             | `https://10.120.50.1:8443`   |
 
 The issuer URL is **dynamic**: when a request arrives with a `Host` header matching a certificate stored in the database, nimbus automatically uses that domain as the OIDC issuer. This means browser-based SSO works for any domain you register with `nimbus certificate create` — no configuration file changes or restarts required.
 

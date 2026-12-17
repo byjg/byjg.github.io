@@ -8,7 +8,7 @@ title: "WireGuard access for operators"
 
 Reach the API, and through it `nimbus kubectl` and everything else, over WireGuard from your own device, so the API never has to be published to the internet.
 
-A device enrolled this way is an **access peer**: a peer of the control-plane node only. It is never added to the other nodes, so a person's key does not land on every node. It gets an address from [`client_subnet`](../reference/configuration) (by default the `/24` after `wireguard_subnet`, e.g. `10.106.104.0/24`), and reaches only the control plane's WireGuard address, where the API listens (`https://10.106.103.1:8443` by default).
+A device enrolled this way is an **access peer**: a peer of the control-plane node only. It is never added to the other nodes, so a person's key does not land on every node. It gets an address from [`client_subnet`](../reference/configuration) (by default the `/24` after `wireguard_subnet`, e.g. `10.106.104.0/24`), and reaches only the control plane's WireGuard address, where the API listens (`https://<CONTROL_PLANE_WG_IP>:8443` by default).
 
 The key pair is made **on the device**: only the public key is ever sent. The API never has the private key; every config it returns has `<paste your private key>` in its place.
 
@@ -29,10 +29,10 @@ nimbus wg enroll --name laptop     # writes ./laptop.conf and ~/.nimbus/wg-lapto
 sudo wg-quick up ./laptop.conf
 ```
 
-`laptop.conf` is complete: its private key is the one `keygen` kept. `~/.nimbus/wg-laptop.json` is a nimbus context with the API at the control plane's WireGuard address and its CA, but no credentials. Add your access key to it (the CA is kept):
+`laptop.conf` is complete: its private key is the one `keygen` kept. `~/.nimbus/wg-laptop.json` is a nimbus context with the API at the control plane's WireGuard address and its CA, but no credentials. Add your access key to it (the CA is kept; `<CONTROL_PLANE_WG_IP>` is the address in the file's `api_url`):
 
 ```bash
-nimbus --context wg-laptop configure --api-url https://10.106.103.1:8443 --access-key KEY --secret-key SECRET
+nimbus --context wg-laptop configure --api-url https://<CONTROL_PLANE_WG_IP>:8443 --access-key KEY --secret-key SECRET
 nimbus --context wg-laptop kubectl get pods
 ```
 
