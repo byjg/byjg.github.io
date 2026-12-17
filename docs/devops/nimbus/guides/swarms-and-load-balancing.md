@@ -92,7 +92,7 @@ nimbus gateway lb delete --swarm SWARM_ID
 nimbus gateway lb upgrade --swarm SWARM_ID
 ```
 
-EasyHAProxy's settings are environment variables, which upgrades keep; a new load balancer gets a generated password for its stats page. See [Load balancer variables](../reference/cli.md#load-balancer-variables).
+EasyHAProxy's settings are environment variables, which upgrades keep; a new load balancer gets a generated password for its stats page. See [Load balancer variables](../reference/cli.md#load-balancer-variables). In the dashboard, use **Variables** next to the load balancer.
 
 An upgrade replaces the image and keeps EasyHAProxy on managers, which it needs to read the swarm; see [Upgrading the load balancer](../reference/cli.md#upgrading-the-load-balancer).
 

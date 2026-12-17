@@ -598,12 +598,16 @@ nimbus gateway lb env --cluster CLUSTER_ID
 
 On a load balancer that is already there, `lb set` changes the variables named and leaves the others. EasyHAProxy restarts to take them, so expect a few seconds without ingress. `--env-file` is a file of `KEY=VALUE` lines, and keeps a password out of the shell history; `--env` wins over the same variable in it. Deleting the load balancer deletes its variables.
 
-**The stats password.** EasyHAProxy serves a stats page on port 1936 and a dashboard on 11936, with the login `HAPROXY_USERNAME` (`admin` unless set) and `HAPROXY_PASSWORD`. A new load balancer gets a generated password unless you give one; `lb env` shows it. One deployed before this keeps what it had until you set a password:
+In the dashboard, **Variables** on the swarm's or cluster's page edits them.
+
+**The stats password.** EasyHAProxy serves a stats page on port 1936, with the login `HAPROXY_USERNAME` (`admin` unless set) and `HAPROXY_PASSWORD`. A new load balancer gets a generated password unless you give one; `lb env` shows it. One deployed before this keeps what it had until you set a password:
 
 - **Swarm:** the two ports are published only while `HAPROXY_PASSWORD` is set, on every node of the swarm.
 - **Cluster:** the two ports are open on the node EasyHAProxy runs on, and without `HAPROXY_PASSWORD` the chart's own password is `password`. Set one.
 
-`HAPROXY_STATS_ENABLE=false` turns both off. The login travels over plain HTTP, so keep these ports to networks you trust.
+Port 11936 serves EasyHAProxy's [dashboard](https://opensource.byjg.com/docs/devops/docker-easy-haproxy/guides/dashboard). The page itself opens without a login; its data comes from port 1936, which asks for it. The browser only lets the page read that data when `HAPROXY_STATS_CORS_ORIGIN` is the address you open the dashboard at, such as `http://10.0.0.5:11936`.
+
+`HAPROXY_STATS_ENABLE=false` turns both ports off. The login travels over plain HTTP, so keep these ports to networks you trust.
 
 `lb set` and `lb env` need `admin` on the swarm or cluster. On a cluster the values are in the Secret `nimbus-lb-env` of the namespace `easyhaproxy`, which Kubernetes also shows to `operate`; on a swarm they are in the service, as Docker shows it to whoever may use the manager's Docker.
 
