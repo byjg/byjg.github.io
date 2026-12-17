@@ -168,7 +168,8 @@ The IP change and the reissue are reported independently: if the certificate fai
 | `GET`    | `/v1/swarms/{id}/members` | List swarm members     |
 | `GET`, `HEAD`, `POST`, `PUT`, `DELETE` | `/v1/swarms/{id}/proxy/*` | Pass the request on to the Docker daemon of the swarm's manager (`admin` level). `409` when the node's agent is too old or the swarm has no manager, `503` when the agent is not connected |
 | `GET`, `HEAD`, `POST`, `PUT`, `DELETE` | `/v1/swarms/{id}/nodes/{nodeId}/proxy/*` | The same on another node of the swarm, by name or ID; `404` when it is not in it |
-| `POST`   | `/v1/swarms/{id}/lb`      | Deploy load balancer   |
+| `POST`   | `/v1/swarms/{id}/lb`      | Deploy load balancer, or change the variables of the one there; optional body `{"env": {"KEY": "VALUE"}, "unset_env": ["KEY"]}` |
+| `GET`    | `/v1/swarms/{id}/lb/env`  | Its variables, stats password included: `{"env"}` (`admin`) |
 | `DELETE` | `/v1/swarms/{id}/lb`      | Remove load balancer   |
 | `POST`   | `/v1/swarms/{id}/lb/upgrade` | Move it to another EasyHAProxy image; body `{"version"}`, empty for the newest |
 
@@ -260,7 +261,8 @@ its cloud-init is stored encrypted and never returned.
 | `DELETE` | `/v1/kubernetes/clusters/{id}/nodes/{nodeId}`     | Remove worker node         |
 | `POST`   | `/v1/kubernetes/clusters/{id}/nodes/{nodeId}/promote` | Make a worker a control-plane node (HA clusters). `409` while a node of the cluster is being removed, promoted or demoted |
 | `POST`   | `/v1/kubernetes/clusters/{id}/nodes/{nodeId}/demote` | Make it a worker again; `409` as above |
-| `POST`   | `/v1/kubernetes/clusters/{id}/lb`                 | Deploy EasyHAProxy on the cluster |
+| `POST`   | `/v1/kubernetes/clusters/{id}/lb`                 | Deploy EasyHAProxy on the cluster, or change the variables of the one there; optional body `{"env": {"KEY": "VALUE"}, "unset_env": ["KEY"]}` |
+| `GET`    | `/v1/kubernetes/clusters/{id}/lb/env`             | Its variables, stats password included: `{"env"}` (`admin`) |
 | `DELETE` | `/v1/kubernetes/clusters/{id}/lb`                 | Remove it                  |
 | `POST`   | `/v1/kubernetes/clusters/{id}/lb/upgrade`         | Move it to another release; body `{"version", "chart_version"}`, empty for the newest |
 | `POST`   | `/v1/kubernetes/clusters/{id}/gpu-plugin/upgrade` | Move the NVIDIA device plugin to another release (`k8s:gpu-plugin-upgrade`, `operate`); body `{"version", "chart_version"}`, empty for the newest. Runs on the control node; the release is recorded once it went through. `400` for a version not published, `409` without a GPU node, `502` when the chart index cannot be read |

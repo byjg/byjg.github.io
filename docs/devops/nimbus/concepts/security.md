@@ -61,6 +61,7 @@ The control plane encrypts these secrets in its database with AES-256-GCM, under
 - the hash of every API key's secret: requests are signed with it, so it works as the key
 - swarm join tokens, K3s node tokens and the Cloudflare token of a swarm
 - the private keys of the TLS certificates you upload
+- the variables of every load balancer, which hold its stats password
 - the contents of the tasks sent to nodes, which can carry any of the above, passwords and environment variables
 
 Some values are **not** encrypted, because they are part of what you deploy and not marked as secret: the text of stacks and manifests, their environment variables, and configs. Put passwords in a [secret](../reference/cli) instead. Users' passwords and refresh tokens are kept as hashes that cannot be used to sign in.

@@ -151,8 +151,11 @@ The decision is not permanent:
 nimbus gateway lb set     --cluster CLUSTER_ID   # deploy it
 nimbus gateway lb delete  --cluster CLUSTER_ID   # take it away
 nimbus gateway lb upgrade --cluster CLUSTER_ID   # move it to the newest EasyHAProxy release
+nimbus gateway lb env     --cluster CLUSTER_ID   # its variables, with the stats login
 nimbus gateway lb list                           # every load balancer, swarm and cluster alike
 ```
+
+EasyHAProxy's settings are environment variables, set with `lb set --env` or `--env-file` and kept by upgrades; see [Load balancer variables](../reference/cli.md#load-balancer-variables).
 
 An upgrade moves the Helm chart and the image together; see [Upgrading the load balancer](../reference/cli.md#upgrading-the-load-balancer).
 

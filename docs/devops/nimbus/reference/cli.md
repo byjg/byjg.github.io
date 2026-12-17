@@ -564,7 +564,8 @@ nimbus --context wg-laptop node list
 | Subcommand  | Description                          | Key Flags            |
 |-------------|--------------------------------------|----------------------|
 | `status`    | Show the routing table               |                      |
-| `lb set`    | Deploy the load balancer             | `--swarm` **or** `--cluster` |
+| `lb set`    | Deploy the load balancer, or change its variables | `--swarm` **or** `--cluster`, `--env`, `--env-file`, `--unset-env` |
+| `lb env`    | Show its variables, the stats password included | `--swarm` **or** `--cluster` |
 | `lb delete` | Delete the load balancer             | `--swarm` **or** `--cluster` |
 | `lb upgrade`| Move it to another EasyHAProxy release | `--swarm` **or** `--cluster`, `--version`, `--chart-version` |
 | `lb list`   | List load balancers                  |                      |
@@ -575,14 +576,45 @@ The load balancer (EasyHAProxy) is what the gateway routes through, so it is man
 
 ```bash
 $ nimbus gateway lb list
-ID              NAME                 SERVES            NODE      PORT   VERSION              STATUS
+ID              NAME                 SERVES            NODE      PORT   VERSION              STATUS  REASON
 lb-edge-9f2a    easyhaproxy-sw-1     swarm-1a2b        node-1    80     6.4.0                active
 lb-k8s-3c71     easyhaproxy-k8s-p1   cls-ccf2d1c4      node-4    31080  6.4.0 (chart 2.0.7)  active
 ```
 
-`VERSION` is the EasyHAProxy release it runs, with the Helm chart on a cluster. A load balancer deployed before Nimbus recorded it shows `-` until its first upgrade.
+`REASON` says why the last deploy or upgrade failed. `VERSION` is the EasyHAProxy release it runs, with the Helm chart on a cluster. A load balancer deployed before Nimbus recorded it shows `-` until its first upgrade.
 
 Both backends work the same way: a load balancer exists when it was asked for — `swarm create --lb`, `k8s create --lb`, or `lb set` later — and `lb delete` takes it away. Removing one leaves the workloads running; what stops is the ingress in front of them.
+
+### Load balancer variables
+
+EasyHAProxy is configured with [environment variables](https://opensource.byjg.com/docs/devops/docker-easy-haproxy/reference/environment-variables), the same on a swarm and on a cluster. Nimbus stores the ones you set, encrypted, and applies them again on every upgrade:
+
+```bash
+nimbus gateway lb set --swarm SWARM_ID --env EASYHAPROXY_SSL_MODE=strict
+nimbus gateway lb set --cluster CLUSTER_ID --env-file lb.env
+nimbus gateway lb set --cluster CLUSTER_ID --unset-env EASYHAPROXY_SSL_MODE
+nimbus gateway lb env --cluster CLUSTER_ID
+```
+
+On a load balancer that is already there, `lb set` changes the variables named and leaves the others. EasyHAProxy restarts to take them, so expect a few seconds without ingress. `--env-file` is a file of `KEY=VALUE` lines, and keeps a password out of the shell history; `--env` wins over the same variable in it. Deleting the load balancer deletes its variables.
+
+**The stats password.** EasyHAProxy serves a stats page on port 1936 and a dashboard on 11936, with the login `HAPROXY_USERNAME` (`admin` unless set) and `HAPROXY_PASSWORD`. A new load balancer gets a generated password unless you give one; `lb env` shows it. One deployed before this keeps what it had until you set a password:
+
+- **Swarm:** the two ports are published only while `HAPROXY_PASSWORD` is set, on every node of the swarm.
+- **Cluster:** the two ports are open on the node EasyHAProxy runs on, and without `HAPROXY_PASSWORD` the chart's own password is `password`. Set one.
+
+`HAPROXY_STATS_ENABLE=false` turns both off. The login travels over plain HTTP, so keep these ports to networks you trust.
+
+`lb set` and `lb env` need `admin` on the swarm or cluster. On a cluster the values are in the Secret `nimbus-lb-env` of the namespace `easyhaproxy`, which Kubernetes also shows to `operate`; on a swarm they are in the service, as Docker shows it to whoever may use the manager's Docker.
+
+What is refused:
+
+- `EASYHAPROXY_DISCOVER`, `EASYHAPROXY_LABEL_PREFIX`, `EASYHAPROXY_BASE_PATH`, `HAPROXY_STATS_PORT` and `POD_NAMESPACE`, which Nimbus or the chart depends on
+- an empty `HAPROXY_PASSWORD`, which would serve the stats without a login
+- variables on a cluster whose chart is older than 2.0.13, and moving one that has variables to such a chart: upgrade the load balancer first, or remove its variables
+- variables where the agent of the swarm manager or control node is older than this feature: update it with `nimbus node agent update`
+
+Host ports, the service type, persistence and resource limits are chart values, not variables, and cannot be set here. On a cluster, variables replace any `valuesContent` you had put in the `HelmChart` yourself.
 
 ### Upgrading the load balancer
 
@@ -605,9 +637,9 @@ Releases are resolved from the EasyHAProxy chart index at `https://opensource.by
 
 A version no chart ships is refused, so a typo never reaches a node.
 
-- **Swarm:** `docker service update --image` on the `nimbus-easyhaproxy` service, run on the swarm's current manager. Ports, labels, mounts and the DNS service stay as they are. The service restarts, so expect a few seconds without ingress.
+- **Swarm:** `docker service update --image` on the `nimbus-easyhaproxy` service, run on the swarm's current manager. Variables, ports, labels, mounts and the DNS service stay as they are. The service restarts, so expect a few seconds without ingress.
   The service is also kept on managers (`node.role==manager`): EasyHAProxy reads the swarm through the Docker of the node it runs on, and on a worker it exits with "This node is not a swarm manager". New load balancers get this placement when they are created; one deployed before it gets it on its next upgrade.
-- **Cluster:** the `HelmChart` gets the chart version, and K3s's Helm controller runs the `helm upgrade` with the same values. The image always follows the chart, so the two cannot drift apart.
+- **Cluster:** the `HelmChart` gets the chart version, and K3s's Helm controller runs the `helm upgrade` with the same variables. Nimbus waits until the cluster runs that chart, so an install Helm could not do ends in `error`, with what Helm said. The image always follows the chart, so the two cannot drift apart.
 
 The load balancer reads `upgrading` while the task runs, then `active` with the new version, or `error` with the version that still runs if the upgrade failed; it can be upgraded again from `error`. New load balancers are pinned to the newest release when they are created; without access to the chart index they deploy unpinned, as before.
 
