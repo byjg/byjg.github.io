@@ -132,6 +132,20 @@ The exception is a volume given [public access](../guides/volumes.md#public-acce
 |---|---|---|---|
 | Cloudflare A record | **PUBLIC** | Internet DNS queries | External-facing DNS, must be public |
 
+## Install name and DNS names
+
+An install has a name, such as `home`, that tells it from others. An administrator sets it when creating the first account, in the dashboard (**Install** at the bottom of the sidebar), or with `nimbus install rename home`. An upgrade does not choose one.
+
+The name gives the install a DNS zone of its own, `home.nimbus.internal`. **Nothing answers this zone yet**: it is reserved for an upcoming release, and default domains still end in `local_domain`. The name cannot be changed once a workload uses a name of the zone, so choose one to keep.
+
+Names in DNS have only lowercase letters, digits and hyphens. A name with anything else keeps it, but is written another way in DNS: `Web_2` is `web-2`. Two names that would be the same there are refused:
+
+- two nodes;
+- two swarms or clusters, also a swarm and a cluster. `node` is reserved;
+- two containers or S3 instances on one swarm or cluster, unless they have a `--domain` of their own.
+
+Existing names that break these rules keep working. `nimbus install show` and the dashboard list them for administrators.
+
 ## CLI DNS Setup (host machine)
 
 The host machine running `nimbus dns create` is **not** on the WireGuard network, so it must use the public IP to reach CoreDNS on the manager node.

@@ -62,11 +62,25 @@ Initialize the control plane and create the admin user.
 nimbus bootstrap --api-url URL --code SETUP_CODE [--insecure]
 ```
 
-The setup code is on the server, in `/var/lib/nimbus/setup-code` (root only) and in the API's log.
+The setup code is on the server, in `/var/lib/nimbus/setup-code` (root only) and in the API's log. Afterwards, name the install with [`nimbus install rename`](#nimbus-install).
 
 ## nimbus version
 
-Show client and server versions.
+Show client and server versions, and the install's name when it has one.
+
+## nimbus install
+
+The name of this install, which tells it from others. See [Install name and DNS names](../concepts/networking.md#install-name-and-dns-names).
+
+| Command         | Description                                                                 |
+|-----------------|-----------------------------------------------------------------------------|
+| `show`          | The name, its DNS zone and, for administrators, the names that conflict in it |
+| `rename <name>` | Set the name (administrators only). Refused once a workload uses the zone   |
+
+```bash
+nimbus install rename home
+nimbus install show
+```
 
 ## nimbus node
 

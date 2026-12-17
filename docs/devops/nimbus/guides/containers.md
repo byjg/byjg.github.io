@@ -117,6 +117,8 @@ nimbus container create --name app --swarm SWARM_ID \
   --domain app.example.com
 ```
 
+A domain has lowercase letters, digits and hyphens between its dots; anything else, a wildcard included, is refused. The same goes for the `easyhaproxy.*.host` labels of a [Compose stack](services). Existing containers and stacks keep the domain they have, also when updated.
+
 ## GPU acceleration
 
 Request NVIDIA GPUs for ML training, inference, or other GPU workloads. GPUs are an independent resource — pick any size, or any CPU and memory, for CPU/memory and add `--gpu N`:

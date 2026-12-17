@@ -21,7 +21,14 @@ The API server listens on `:8443` with TLS. Authenticated endpoints require eith
 | `GET`   | `/v1/agent/binary` | Download agent binary                               |
 | `POST`  | `/v1/nodes/join`   | Node self-registration with a join token            |
 
-The API's version needs a signed-in user, with any scopes: `GET /v1/version`.
+The API's version needs a signed-in user, with any scopes: `GET /v1/version`. So does the install's name:
+
+| Method | Path          | Description |
+|--------|---------------|-------------|
+| `GET`  | `/v1/install` | `name` (empty until it is set), `zone` and, for administrators, `conflicts`: existing names that are the same in DNS |
+| `PUT`  | `/v1/install` | Set the `name`. Administrators only; `409` once a workload uses the zone |
+
+`POST /v1/bootstrap` takes it too, as the optional `install_name`.
 
 ## Internal (mTLS only)
 
