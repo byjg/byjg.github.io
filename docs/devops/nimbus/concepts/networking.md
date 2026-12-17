@@ -81,7 +81,9 @@ Published ports (`-p`) bind on `0.0.0.0` (all interfaces), so they are reachable
 
 ## Kubernetes (K3s)
 
-All K3s inter-node communication (kubelet, etcd, agent join) travels over the **WireGuard overlay**. `--node-ip` and `--server` are set to overlay IPs.
+All K3s inter-node communication (kubelet, etcd, agent join, and the traffic between pods of different nodes) travels over the **WireGuard overlay**. `--node-ip` and `--server` are set to overlay IPs, and `/etc/rancher/k3s/config.yaml.d/nimbus.yaml` sets `flannel-iface: wg-nimbus`: without it, flannel sends the pods' VXLAN traffic over the card of the default route, unencrypted. A systemd override (`k3s.service.d/nimbus-wireguard.conf`, `k3s-agent.service.d/nimbus-wireguard.conf`) starts K3s after `wg-quick@wg-nimbus`.
+
+Clusters created by earlier versions sent pod traffic between nodes over the LAN. The first start of an updated agent writes these files and restarts K3s on its node: the node is ready again within about 15 seconds, and running pods keep working.
 
 The **kubeconfig endpoint** (what `kubectl` connects to) is configurable via `kubeconfig_endpoint` in `api.yaml`:
 - `"public"` (default) — node's public IP, works from any machine
@@ -98,6 +100,7 @@ The **API key JSON** (`nimbus configure --from`) also has an address for use out
 | `k3s server --tls-san` | **OVERLAY + KUBECONFIG** | Both | Cert valid for both IPs |
 | `k3s agent --server` URL | **OVERLAY** | Worker to control plane | `https://overlay:6443` |
 | `k3s agent --node-ip` | **OVERLAY** | Control plane to worker | kubelet address |
+| flannel VXLAN (`flannel-iface`) | **OVERLAY** (`wg-nimbus`) | Pod to pod, between nodes | UDP 8472 inside WireGuard |
 | kubeconfig server address | **KUBECONFIG** | kubectl (external) | Configurable via `kubeconfig_endpoint` |
 
 ### K3s — Exposed Ports

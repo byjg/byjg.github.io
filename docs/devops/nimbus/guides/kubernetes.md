@@ -6,7 +6,7 @@ title: "Kubernetes Clusters (K3s)"
 
 # Kubernetes Clusters (K3s)
 
-DockNimbus deploys lightweight Kubernetes clusters using K3s. The first node becomes the control plane; additional nodes join as agents.
+DockNimbus deploys lightweight Kubernetes clusters using K3s. The first node becomes the control plane; additional nodes join as agents. Traffic between nodes, pod to pod included, goes over WireGuard: see [Networking](../concepts/networking.md#kubernetes-k3s).
 
 Every node downloads K3s from its GitHub release and installs it only if it has the published checksum. A new cluster gets the version fixed in this version of Nimbus. A node that joins later gets the version its control node runs, so the cluster does not mix versions.
 
