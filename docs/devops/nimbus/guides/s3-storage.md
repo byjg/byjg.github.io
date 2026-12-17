@@ -6,19 +6,19 @@ title: "S3 Storage (RustFS)"
 
 # S3 Storage (RustFS)
 
-DockNimbus deploys [RustFS](https://github.com/rustfs/rustfs) (`rustfs/rustfs:1.0.0`) as a Docker Swarm
-service for S3-compatible object storage. Each instance serves two domains through the swarm's
-EasyHAProxy:
+DockNimbus deploys [RustFS](https://github.com/rustfs/rustfs) (`rustfs/rustfs:1.0.0`) for
+S3-compatible object storage, as a Docker Swarm service or as a Deployment on a Kubernetes cluster.
+Each instance serves two domains through the swarm's or the cluster's EasyHAProxy:
 
 | Domain | Port | Serves |
 |--------|------|--------|
-| `<name>.<swarm>.<local_domain>` | 9000 | S3 API |
-| `console-<name>.<swarm>.<local_domain>` | 9001 | Web console (under `/rustfs/console/`) |
+| `<name>.<swarm or cluster>.<local_domain>` | 9000 | S3 API |
+| `console-<name>.<swarm or cluster>.<local_domain>` | 9001 | Web console (under `/rustfs/console/`) |
 
 ## Prerequisites
 
-- An active Docker Swarm with at least one node
-- An NFS volume for data persistence
+- An active Docker Swarm, or an active Kubernetes cluster with a load balancer
+- A volume for the data: open to the swarm, or attached to the cluster
 
 RustFS runs as a non-root user (uid `10001`). When the instance is created, Nimbus makes that user the
 owner of the volume's folder on the volume's node, so the folder should be dedicated to the instance.
@@ -32,6 +32,19 @@ nimbus volume create --name s3-data --node NODE_ID --folder /srv/nimbus/s3
 # Deploy RustFS on the swarm
 nimbus s3 create --name my-store --swarm SWARM_ID --volume VOL_ID
 ```
+
+### On a Kubernetes cluster
+
+On a cluster the instance mounts the volume's claim `nfs-<volume>`, which attaching the volume to the
+cluster creates. Attach it first; a deploy with a volume that is not attached is refused.
+
+```bash
+nimbus volume attach VOL_ID --cluster CLUSTER
+nimbus s3 create --name my-store --cluster CLUSTER --volume VOL_ID
+```
+
+The name becomes the Kubernetes objects' name (`nimbus-s3-<name>`), so on a cluster it must be
+lower-case letters, digits and dashes.
 
 If you omit `--password`, a root password is auto-generated and displayed in the output. A password
 you choose must be at least 8 characters.

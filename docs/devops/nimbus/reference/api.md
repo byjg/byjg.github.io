@@ -192,7 +192,8 @@ The IP change and the reissue are reported independently: if the certificate fai
 A container's limits are given on create and update either as `size` (a name
 from `/v1/containers/sizes`) or as `cpu_limit` (millicores) and `mem_limit`
 (bytes), never both. On create, a limit not given comes from the `small` size;
-on update, from the container's current limits. Containers report `cpu_limit`
+on update, from the container's current limits. Create and clone take
+`swarm_id` or `cluster_id` as an ID or a name. Containers report `cpu_limit`
 and `mem_limit`; the size they were created with is not kept. Container log
 reads take `?replica=` to read one replica.
 
@@ -264,7 +265,7 @@ its cloud-init is stored encrypted and never returned.
 | `POST`   | `/v1/kubernetes/clusters/{id}/lb/upgrade`         | Move it to another release; body `{"version", "chart_version"}`, empty for the newest |
 | `POST`   | `/v1/kubernetes/clusters/{id}/gpu-plugin/upgrade` | Move the NVIDIA device plugin to another release (`k8s:gpu-plugin-upgrade`, `operate`); body `{"version", "chart_version"}`, empty for the newest. Runs on the control node; the release is recorded once it went through. `400` for a version not published, `409` without a GPU node, `502` when the chart index cannot be read |
 | `POST`   | `/v1/kubernetes/clusters/{id}/volumes`            | Attach NFS volume (PV+PVC) |
-| `DELETE` | `/v1/kubernetes/clusters/{id}/volumes/{volumeId}` | Detach volume              |
+| `DELETE` | `/v1/kubernetes/clusters/{id}/volumes/{volumeId}` | Detach volume. `409` while a container or S3 instance on the cluster still uses it, naming them |
 
 ## Volumes
 
@@ -315,9 +316,11 @@ volume (naming what does), and when the agent on the volume's node is too old to
 | `GET`    | `/v1/s3/instances`      | List instances         |
 | `DELETE` | `/v1/s3/instances/{id}` | Delete instance        |
 
-Deploy body: `name`, `swarm_id` and `volume_id` are required; `password` (at least 8 characters,
-generated when omitted) and `cert_id` (enables console SSO) are optional. Containers report `domain`
-(the S3 API) and `console_domain` (the web console).
+Deploy body: `name` and `volume_id` are required, and exactly one of `swarm_id` or `cluster_id`
+(each an ID or a name); `password` (at least 8 characters, generated when omitted) and `cert_id`
+(enables console SSO) are optional. On a cluster the volume must be attached to it
+(`POST /v1/kubernetes/clusters/{id}/volumes`), or the deploy answers `400`. Instances report
+`swarm_id` or `cluster_id`, `domain` (the S3 API) and `console_domain` (the web console).
 
 ## Services
 

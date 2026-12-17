@@ -162,7 +162,8 @@ RustFS S3-compatible object storage instances deployed to a swarm. See [S3 Stora
 ```yaml
 s3:
   store1:
-    swarm: prod                # Swarm alias
+    swarm: prod                # Swarm alias, or instead:
+    # k8s: cluster1            # Kubernetes cluster alias; the volume must be in its volumes
     volume: data-vol           # Volume alias for persistent storage
     password: ${S3_PASSWORD}   # Root secret key, at least 8 characters (generated if omitted)
     # oidc_cert: public-cert   # Optional certificate alias: enables console SSO through Nimbus

@@ -208,6 +208,8 @@ Runs the `docker` installed on this machine on the manager of a swarm (name or I
 | `logs`           | Fetch container logs   | `[id]`, `-n` (lines), `-w` (follow)                                                                                                                         |
 | `sizes`          | List container sizes  |                                                                                                                                                             |
 
+`--swarm` and `--k8s` on `create`, and `--target-swarm` and `--target-k8s` on `clone`, take an ID or a name.
+
 ## nimbus k8s
 
 | Subcommand       | Description                | Key Flags                                                        |
@@ -245,8 +247,8 @@ Runs the `kubectl` installed on this machine on a cluster (name or ID), through 
 
 | Subcommand  | Description            | Key Flags                                                                            |
 |-------------|------------------------|--------------------------------------------------------------------------------------|
-| `create`    | Deploy RustFS instance | `--name` (required), `--swarm` (required), `--volume` (required), `--password`, `--oidc-cert` |
-| `list`      | List S3 instances      |                                                                                      |
+| `create`    | Deploy RustFS instance | `--name` (required), `--swarm` or `--cluster` (one required), `--volume` (required), `--password`, `--oidc-cert` |
+| `list`      | List S3 instances, with the swarm or cluster each runs on |                                                   |
 | `delete`    | Delete S3 instance     | `[id]`                                                                               |
 
 ## nimbus volume
