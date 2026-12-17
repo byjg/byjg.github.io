@@ -62,9 +62,14 @@ The control plane encrypts these secrets in its database with AES-256-GCM, under
 - swarm join tokens, K3s node tokens and the Cloudflare token of a swarm
 - the private keys of the TLS certificates you upload
 - the variables of every load balancer, which hold its stats password
-- the contents of the tasks sent to nodes, which can carry any of the above, passwords and environment variables
+- the text of stacks and manifests, with their variables (`--env`)
+- the contents of the tasks sent to nodes, which can carry any of the above. Once a task ends, the variables and files in it are deleted
 
-Some values are **not** encrypted, because they are part of what you deploy and not marked as secret: the text of stacks and manifests, their environment variables, and configs. Put passwords in a [secret](../reference/cli) instead. Users' passwords and refresh tokens are kept as hashes that cannot be used to sign in.
+Configs are **not** encrypted.
+
+Encryption protects a copy of the database, not what the API answers. The values of a stack's or a manifest's `--env` are never returned, only the names of a manifest's. But a stack's compose file is returned as stored to whoever has `read` on the service, with any password written in it, or filled into it from a manifest's `${VAR}`. Put passwords in a [secret](../guides/secrets) instead.
+
+The database file itself (`nimbus.db`) is readable by its owner only. Users' passwords and refresh tokens are kept as hashes that cannot be used to sign in.
 
 The key is created the first time it is needed. A copy of the database alone reveals none of these values, so **back up `secrets.key` with the database**: without it, nothing above can be read back, every node would need a new WireGuard key, and every API key would have to be replaced. Keep the two copies in different places: whoever has both has every secret.
 

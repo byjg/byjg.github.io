@@ -98,6 +98,8 @@ nimbus manifest apply --file infra.yaml --prune
 
 Any `${VAR}` in the manifest is replaced before parsing. Variables are resolved from `--env` flags first, then OS environment variables. Unresolved variables are left as-is.
 
+The values passed with `--env` are stored encrypted with the manifest, so the next apply only needs the ones that change. They are never shown again: the API returns their names (`env_names`), and in the dashboard editor a stored variable left empty keeps its value.
+
 ## Drift
 
 A manifest records what you applied, and applying it is the last time DockNimbus compares it against anything. If the resources it created are later removed, stopped, or fail, the manifest itself still reads `applied` — that status describes the apply, not the current state of the cluster.
