@@ -12,12 +12,12 @@ This document maps every place in the system where an IP address is chosen for n
 
 All inter-node traffic flows through the **WireGuard overlay network** ([`wireguard_subnet`](../reference/configuration.md#the-nodes-subnet), `10.106.103.0/24` in the examples here). This means Docker Swarm gossip/Raft, K3s API/kubelet, NFS mounts, and S3 endpoints are all encrypted in transit via WireGuard tunnels — never sent in the clear over public IPs.
 
-Public IPs are only used where traffic **must** originate or terminate outside the WireGuard network: the WireGuard UDP endpoints themselves, DNS responses for developer machines, Cloudflare records, and agent registration.
+Public IPs are only used where traffic **must** originate or terminate outside the WireGuard network: the WireGuard UDP endpoints themselves, the install's DNS zone for devices on the LAN, Cloudflare records, and agent registration.
 
 ```
 Developer machine (not on WireGuard)
     |
-    |  DNS query -> CoreDNS returns PUBLIC IP
+    |  DNS query -> the zone, on the control plane's LAN address
     |  HTTP :80  -> EasyHAProxy (binds 0.0.0.0)
     |
     v
@@ -77,7 +77,6 @@ Published ports (`-p`) bind on `0.0.0.0` (all interfaces), so they are reachable
 |---|---|---|---|
 | EasyHAProxy `-p 80:80` | `0.0.0.0:80` | External clients via public IP | HTTP load balancer |
 | EasyHAProxy `-p 443:443` | `0.0.0.0:443` | External clients via public IP | HTTPS load balancer |
-| CoreDNS `-p 5053:5353` | `0.0.0.0:5053` | DNS queries (via iptables DNAT) | Wildcard DNS for swarm domains |
 
 ## Kubernetes (K3s)
 
@@ -197,15 +196,6 @@ A tunnel whose endpoint is the control plane's LAN address (no `wireguard_public
 | macOS, Windows | Not yet |
 | Android, iOS | Not possible: they send a domain to a server of its own only for a VPN's whole DNS |
 
-## CLI DNS Setup (host machine)
-
-The host machine running `nimbus dns create` is **not** on the WireGuard network, so it must use the public IP to reach CoreDNS on the manager node.
-
-| Where | IP Used | Who Connects | Notes |
-|---|---|---|---|
-| `resolvectl dns` target | **PUBLIC** | Host's systemd-resolved | Host is not on WireGuard |
-| iptables DNAT `53->5053` | **PUBLIC** | Host DNS queries | Redirects to CoreDNS |
-
 ## Agent Registration
 
 | Where | IP Used | Who Connects | Notes |
@@ -219,5 +209,5 @@ The host machine running `nimbus dns create` is **not** on the WireGuard network
 | Traffic Type | IP Type | Encrypted? | Examples |
 |---|---|---|---|
 | Node-to-node | **OVERLAY** | Yes (WireGuard) | Swarm gossip/Raft, K3s API/kubelet, NFS mounts, S3, agent-side DNS |
-| External-facing | **PUBLIC** | No (plain) | WG endpoints, CoreDNS responses, Cloudflare, CLI DNS, agent registration |
-| Published ports | **0.0.0.0** | No (plain) | EasyHAProxy :80/:443, CoreDNS :5053 |
+| External-facing | **PUBLIC** | No (plain) | WG endpoints, the zone on the LAN, Cloudflare, agent registration |
+| Published ports | **0.0.0.0** | No (plain) | EasyHAProxy :80/:443 |

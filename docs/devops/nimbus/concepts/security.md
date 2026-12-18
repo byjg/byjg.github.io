@@ -216,7 +216,6 @@ Nodes install Docker and K3s as root, so neither comes from a script run from th
 
 - **Docker**: the packages of Docker's own apt or dnf repository. The key they must be signed with comes with the agent, and is not downloaded. A node where Docker is already installed keeps it.
 - **K3s**: a fixed version, whose checksum comes with the agent. For a cluster with another version, the checksum is the one its release published. K3s's install script also comes with the agent.
-- **Swarm DNS**: CoreDNS's own image, fixed by its digest. A swarm created before this keeps the DNS it has, until its load balancer is removed and deployed again.
 
 On Linux distributions Docker has no packages for, install Docker on the node first. Those made from Ubuntu, Debian or Red Hat use the packages of the original.
 

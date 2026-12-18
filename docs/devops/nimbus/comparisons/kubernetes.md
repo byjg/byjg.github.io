@@ -7,19 +7,19 @@ DockNimbus sits *above* Kubernetes — it can deploy K3s clusters as one of its 
 | **What it is** | Self-hosted cloud platform | Container orchestration engine |
 | **Scope** | Full stack: nodes, networking, storage, clusters, workloads | Orchestrates containers within an existing cluster |
 | **Assumes you have** | Bare metal machines with SSH access | An already-provisioned cluster |
-| **Node provisioning** | Built-in — SSH installs agent, Docker, WireGuard | Not included — needs kubeadm, Kubespray, Rancher, etc. |
+| **Node provisioning** | Built-in — SSH installs agent and WireGuard; K3s when a node joins a cluster | Not included — needs kubeadm, Kubespray, Rancher, etc. |
 | **Cluster creation** | `nimbus kubernetes create` or manifest YAML | Manual bootstrapping (kubeadm init, join) |
 | **Networking setup** | WireGuard mesh VPN auto-configured between nodes | Requires CNI plugin (Calico, Flannel, Cilium) |
 | **Load balancing** | Built-in EasyHAProxy with domain routing | Requires Ingress controller (nginx, Traefik) + external LB |
-| **DNS** | Built-in CoreDNS + Cloudflare integration | CoreDNS (cluster-internal only), external DNS separate |
+| **DNS** | Built-in DNS zone per install + Cloudflare integration | CoreDNS (cluster-internal only), external DNS separate |
 | **Storage** | NFS volumes + RustFS S3 provisioned via CLI/manifest | Requires CSI drivers, PV/PVC configuration, external storage |
-| **Non-K8s workloads** | Docker Swarm services, Compose stacks, standalone containers | Kubernetes only |
+| **Non-K8s workloads** | Docker Swarm services, Compose stacks, standalone containers, QEMU/KVM VMs | Kubernetes only |
 | **IaC** | Single manifest declares nodes → clusters → workloads | Separate tools needed: Terraform (infra) + Helm/Kustomize (workloads) |
 | **State** | Centralized SQLite (single source of truth for everything) | etcd (cluster state only, not infra) |
 | **Config complexity** | ~20 line YAML for a full stack | Deployment + Service + Ingress + PVC + ConfigMap + ... |
 | **Multi-cluster** | Native — manage multiple Swarms and K8s clusters from one CLI | Needs federation or tools like Rancher, Loft, Admiralty |
 | **Monitoring** | Basic heartbeat + hardware metrics | Requires Prometheus/Grafana stack |
-| **Security** | mTLS (agents), HMAC/JWT (users), WireGuard (transit) | RBAC, NetworkPolicy, PSA — but cluster must already exist |
+| **Security** | mTLS (agents), IAM + OIDC SSO (users), WireGuard (transit) | RBAC, NetworkPolicy, PSA — but cluster must already exist |
 | **Learning curve** | Hours | Weeks to months |
 | **Minimum resources** | Single RPi, ~256MB RAM | 2GB+ RAM per node (control plane needs more) |
 | **Ecosystem** | Opinionated, self-contained | Massive — Helm charts, operators, CRDs, service meshes |

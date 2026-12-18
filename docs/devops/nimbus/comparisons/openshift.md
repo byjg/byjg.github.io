@@ -10,23 +10,23 @@ These are closer in ambition — both are platforms — but differ massively in 
 | **Target hardware** | Raspberry Pis, mixed ARM/x86 bare metal | Datacenter servers, cloud VMs (min 3 masters) |
 | **Minimum footprint** | Single node, ~256MB RAM | 3 control plane nodes, ~16GB RAM each |
 | **Installation** | SSH into nodes, auto-installs agent | Complex installer (IPI/UPI), CoreOS-based |
-| **Networking** | WireGuard mesh, EasyHAProxy, CoreDNS | OpenShift SDN/OVN-Kubernetes, HAProxy Router |
+| **Networking** | WireGuard mesh, EasyHAProxy, DNS zone per install | OpenShift SDN/OVN-Kubernetes, HAProxy Router |
 | **Storage** | NFS volumes, RustFS S3 | CSI drivers, OCS/ODF (Ceph), PVs/PVCs |
 | **IaC** | Built-in YAML manifests with drift detection | Native Kubernetes YAML + Operators + Helm + ArgoCD |
 | **CI/CD** | Not included | Built-in (OpenShift Pipelines/Tekton, GitOps) |
 | **Container registry** | Not included | Built-in integrated registry |
-| **Developer experience** | CLI + manifest files | Web console, CLI (oc), developer catalog, S2I |
+| **Developer experience** | CLI, web UI and manifest files | Web console, CLI (oc), developer catalog, S2I |
 | **Service mesh** | Not included | OpenShift Service Mesh (Istio-based) |
 | **Monitoring** | Heartbeat + basic metrics | Prometheus, Grafana, AlertManager built-in |
-| **Logging** | Not included | EFK/Loki stack integrated |
-| **Auth** | HMAC + JWT + mTLS | OAuth, LDAP, OIDC, RBAC, SCC, multi-tenancy |
-| **Multi-tenancy** | Multi-user with API keys | Full namespace isolation, quotas, network policies |
+| **Logging** | Container, service and node logs (CLI and web UI) | EFK/Loki stack integrated |
+| **Auth** | IAM users, groups and ARN-style scopes; built-in OIDC provider for SSO; mTLS for agents | OAuth, LDAP, OIDC, RBAC, SCC, multi-tenancy |
+| **Multi-tenancy** | IAM groups with ARN-style scopes, SSO through its own OIDC provider | Full namespace isolation, quotas, network policies |
 | **Operator framework** | Not included | Operator Lifecycle Manager (OLM), OperatorHub |
-| **Updates** | Manual binary replacement | Over-the-air cluster updates (OTA) |
+| **Updates** | Agent and OS updates from the CLI or web UI; load balancer upgrades | Over-the-air cluster updates (OTA) |
 | **Cost** | Free / open source | Free (OKD) or paid subscription (OCP) |
 | **Complexity** | Simple — learn in an afternoon | Steep learning curve, dedicated platform team |
 | **State management** | SQLite | etcd (distributed) |
-| **Written in** | Go (single binary) | Go (many components) |
+| **Written in** | Go (CLI, API, agent and web UI binaries) | Go (many components) |
 
 ### When to use which
 

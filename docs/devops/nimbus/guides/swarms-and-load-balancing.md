@@ -141,19 +141,17 @@ View the routing table showing how domains are mapped to services:
 nimbus gateway status
 ```
 
-## Local DNS
+## Finding services by name
 
-Configure your workstation to resolve swarm domains (e.g., `web-1.production.nimbus`) via CoreDNS running on the swarm manager:
-
-```bash
-sudo nimbus dns create
-```
-
-This configures `systemd-resolved` to forward queries for swarm domains to the manager node's CoreDNS. To remove:
+Once the install has a name, a workload's default domain is in the install's DNS zone (e.g. `web-1.production.home.nimbus.internal`), answered by the control plane: see [The install's DNS zone](../concepts/networking.md#the-installs-dns-zone). Make your machine resolve it with:
 
 ```bash
-sudo nimbus dns delete
+nimbus dns import
 ```
+
+Inside a swarm, containers keep finding each other by service name through Docker's own DNS.
+
+Versions before the zone ran a CoreDNS service, `nimbus-dns`, beside each swarm's load balancer, and `nimbus dns create` pointed a machine at it. Agents remove that service and what it set up on the nodes when they start; `nimbus dns remove` removes it from a machine where `nimbus dns create` ran.
 
 ## Unmanaged resources
 

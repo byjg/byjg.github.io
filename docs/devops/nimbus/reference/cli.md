@@ -549,10 +549,8 @@ See [Exposing OIDC/OAuth2 Publicly](../guides/oidc-public-proxy) for a full setu
 | Subcommand  | Description                    | Key Flags    |
 |-------------|--------------------------------|--------------|
 | `import`    | Resolve the install's zone on this device, through the control plane's LAN address (Linux, systemd 258+, sudo) | |
-| `remove`    | Stop resolving an install's zone on this device | `--install` (default: the install the context reaches) |
+| `remove`    | Stop resolving an install's zone on this device; also removes what `nimbus dns create` of older versions set up | `--install` (default: the install the context reaches) |
 | `list`      | The installs' zones imported on this device | |
-| `create`    | Configure local DNS resolution | `--swarm-id` |
-| `delete`    | Remove DNS configuration       | `--swarm-id` |
 
 `import` needs the install to have a name. A WireGuard tunnel to the install routes the same address, so while it is up the answers are the nodes' WireGuard addresses, and the LAN's once it is down. See [The install's DNS zone](../concepts/networking.md#on-a-persons-device).
 

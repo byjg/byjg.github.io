@@ -9,7 +9,7 @@ Both simplify self-hosted deployments, but at completely different levels:
 | **Abstraction** | Infrastructure-level (nodes, clusters, networking) | App-level (just push code, platform handles the rest) |
 | **Multi-node** | Built-in (multi-node clusters) | Single-node only (no clustering) |
 | **Node provisioning** | Automated via SSH | Not applicable — runs on one server |
-| **Networking** | WireGuard mesh, EasyHAProxy, CoreDNS | Nginx reverse proxy, Let's Encrypt built-in |
+| **Networking** | WireGuard mesh, EasyHAProxy, DNS zone per install | Nginx reverse proxy, Let's Encrypt built-in |
 | **Storage** | NFS volumes, RustFS S3 | Plugin-based (postgres, redis, etc. as services) |
 | **Databases** | Not included (deploy as containers) | First-class plugins (postgres, mysql, redis, mongo) |
 | **SSL/TLS** | Self-signed or custom certs | Automatic Let's Encrypt |
@@ -20,7 +20,7 @@ Both simplify self-hosted deployments, but at completely different levels:
 | **App lifecycle** | Manual (deploy, update, remove) | Full lifecycle (deploy, rollback, maintenance mode) |
 | **Review apps** | Not included | Not built-in (but possible with plugins) |
 | **Cron jobs** | Not included | Built-in (`dokku cron`) |
-| **Logs** | Not included | `dokku logs` per app |
+| **Logs** | Container, service and node logs (CLI and web UI) | `dokku logs` per app |
 | **ARM support** | First-class | Supported |
 | **Minimum resources** | Single RPi, ~256MB RAM | Single server, ~1GB RAM |
 | **Target audience** | Infra-minded homelabbers, small teams | Developers who want Heroku-style deploys |
