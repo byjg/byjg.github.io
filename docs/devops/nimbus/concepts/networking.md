@@ -155,8 +155,9 @@ Once the install has a name, the control plane's agent answers its zone on port 
 
 | Asked on | Answers with | For |
 |---|---|---|
-| The control plane's WireGuard address (`.1` of the nodes' subnet) | The nodes' WireGuard addresses | Devices on a [WireGuard tunnel](../guides/wireguard-access) |
-| The control plane's LAN address | The nodes' LAN addresses | Devices on the same network as the nodes |
+| The control plane's WireGuard address (`.1` of the nodes' subnet) | The nodes' WireGuard addresses | The nodes and their workloads |
+| The control plane's LAN address, from a device's [WireGuard tunnel](../guides/wireguard-access) (`client_subnet`) | The nodes' WireGuard addresses | Devices with a tunnel up |
+| The control plane's LAN address, from anywhere else | The nodes' LAN addresses | Devices on the same network as the nodes |
 
 | Name | Answers |
 |---|---|
@@ -169,12 +170,32 @@ When something else already uses port 53 on one of the two addresses, the other 
 
 Containers keep finding each other by service name through Docker's own DNS, and pods through the cluster's: this zone does not replace them. The nodes themselves do not ask it.
 
-To ask it from a Linux device, route the zone to one of the two addresses, for example on the LAN:
+### On a person's device
+
+A device asks the zone at the control plane's LAN address, always: `nimbus dns import` sends the zone there, and only the zone, once per install. Several installs can be imported at once; each has its own entry, so they never affect each other.
 
 ```bash
-sudo resolvectl dns eth0 192.168.1.10
-sudo resolvectl domain eth0 '~home.nimbus.internal'
+nimbus --context home dns import     # home.nimbus.internal → the control plane's LAN address
+nimbus dns list
+nimbus --context home dns remove
 ```
+
+A [WireGuard tunnel](../guides/wireguard-access) to the install, enrolled once it has a name, routes that one LAN address too (in its `AllowedIPs`). So the answers follow the tunnel with nothing to switch on the device:
+
+| The device | The question goes | Answers |
+|---|---|---|
+| On the LAN, tunnel down | over the LAN | The nodes' LAN addresses |
+| Tunnel up, anywhere | through the tunnel | The nodes' WireGuard addresses |
+| Away from the LAN, tunnel down | nowhere | Nothing |
+
+A tunnel whose endpoint is the control plane's LAN address (no `wireguard_public_endpoint`) does not route it: the tunnel would carry its own packets. Such a device is on the LAN, and gets the LAN's answers. An endpoint given as a name that resolves to that LAN address breaks the tunnel the same way; give the address itself then. A device enrolled before the install had a name gets the route once its config is downloaded again (the dashboard's **WireGuard Access** page, or `GET /v1/wireguard/access/{id}/config`) and the tunnel restarted. The tunnel's config has nothing else: no scripts and no `DNS =` line, so every WireGuard app imports it.
+
+| Device | `nimbus dns import` |
+|---|---|
+| Linux with systemd 258 or later (Ubuntu 26.04) | A systemd-resolved DNS delegate, `/etc/systemd/dns-delegate.d/nimbus-<install>.dns-delegate` (needs sudo) |
+| Linux with an older systemd (Ubuntu 24.04 has 255) | Refused: it has no per-domain delegates |
+| macOS, Windows | Not yet |
+| Android, iOS | Not possible: they send a domain to a server of its own only for a VPN's whole DNS |
 
 ## CLI DNS Setup (host machine)
 

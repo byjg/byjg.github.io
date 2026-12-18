@@ -26,8 +26,10 @@ Both are at the `operate` level: the built-in `admin` and `operator` groups hold
 ```bash
 nimbus wg keygen --name laptop     # offline: keeps ~/.nimbus/wg-laptop.key (0600), prints the public key
 nimbus wg enroll --name laptop     # writes ./laptop.conf and ~/.nimbus/wg-laptop.json
-sudo wg-quick up ./laptop.conf
+sudo install -m 600 laptop.conf /etc/wireguard/ && sudo wg-quick up laptop
 ```
+
+`wg-quick` is given the tunnel's name, from `/etc/wireguard`: on Ubuntu 26.04 its AppArmor profile lets it read no other folder, so `wg-quick up ./laptop.conf` fails with `Permission denied`. A WireGuard app (macOS, Windows, Android, iOS) imports `laptop.conf` as it is.
 
 `laptop.conf` is complete: its private key is the one `keygen` kept. `~/.nimbus/wg-laptop.json` is a nimbus context with the API at the control plane's WireGuard address and its CA, but no credentials. Add your access key to it (the CA is kept; `<CONTROL_PLANE_WG_IP>` is the address in the file's `api_url`):
 
@@ -70,6 +72,7 @@ A device usually sits behind NAT (a home router, a mobile network), and the cont
 - **The control plane cannot reach a device first.** Its entry for a device has no `Endpoint`: WireGuard learns the device's address from its first packet, and follows it when the device roams.
 - **The device keeps the path open.** Its config has `PersistentKeepalive = 25`, so its NAT mapping stays alive and the control plane's replies get through.
 - **The device's `Endpoint` is the control plane's public address**, not the node's LAN address: set [`wireguard_public_endpoint`](../reference/configuration) to the router's public IP or DNS name and the forwarded port (`vpn.example.com:51820`). Unset, the config uses the control-plane node's address and `wireguard_port`, which works on the same network only.
+- **The install's DNS zone follows the tunnel.** Once the install has a name, the config also routes the control plane's LAN address, where `nimbus dns import` sends the zone: while the tunnel is up the answers are the nodes' WireGuard addresses. Not when the endpoint is that LAN address. See [The install's DNS zone](../concepts/networking.md#on-a-persons-device).
 
 For the API nothing changes: NAT rewrites only the outer UDP packet, so the API sees the device's overlay address (e.g. `10.106.104.5`) as the source. Rate limits, an access key's allowed IPs and the audit log work per device.
 

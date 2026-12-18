@@ -548,8 +548,13 @@ See [Exposing OIDC/OAuth2 Publicly](../guides/oidc-public-proxy) for a full setu
 
 | Subcommand  | Description                    | Key Flags    |
 |-------------|--------------------------------|--------------|
+| `import`    | Resolve the install's zone on this device, through the control plane's LAN address (Linux, systemd 258+, sudo) | |
+| `remove`    | Stop resolving an install's zone on this device | `--install` (default: the install the context reaches) |
+| `list`      | The installs' zones imported on this device | |
 | `create`    | Configure local DNS resolution | `--swarm-id` |
 | `delete`    | Remove DNS configuration       | `--swarm-id` |
+
+`import` needs the install to have a name. A WireGuard tunnel to the install routes the same address, so while it is up the answers are the nodes' WireGuard addresses, and the LAN's once it is down. See [The install's DNS zone](../concepts/networking.md#on-a-persons-device).
 
 ## nimbus wg
 
@@ -568,7 +573,7 @@ A device name is 1 to 15 lowercase letters, digits and hyphens: it names the con
 ```bash
 nimbus wg keygen --name laptop
 nimbus wg enroll --name laptop
-sudo wg-quick up ./laptop.conf
+sudo install -m 600 laptop.conf /etc/wireguard/ && sudo wg-quick up laptop
 nimbus --context wg-laptop configure --api-url https://<CONTROL_PLANE_WG_IP>:8443 --access-key KEY --secret-key SECRET
 nimbus --context wg-laptop node list
 ```
