@@ -66,7 +66,7 @@ All Docker Swarm communication (gossip protocol, Raft consensus, service mesh, o
 |---|---|---|---|
 | `swarm init --advertise-addr` | **OVERLAY** | Swarm nodes (gossip, Raft on :2377) | All swarm mesh traffic uses this address |
 | `swarm join` manager IP | **OVERLAY** | Worker nodes joining swarm | `docker swarm join overlay:2377` |
-| `setup_local_dns` manager IP | **OVERLAY** | Agent nodes (DNS on swarm nodes) | Nodes are on WireGuard, so overlay is reachable |
+| Services' DNS | **OVERLAY** (the control plane's) | The service's tasks, through Docker's own DNS | See [The install's DNS zone](#the-installs-dns-zone) |
 | `deploy_lb` response IP | **PUBLIC** | External host/developer machine | Host is NOT on WireGuard, needs public IP |
 
 ### Docker Swarm — Exposed Ports
@@ -154,7 +154,7 @@ Once the install has a name, the control plane's agent answers its zone on port 
 
 | Asked on | Answers with | For |
 |---|---|---|
-| The control plane's WireGuard address (`.1` of the nodes' subnet) | The nodes' WireGuard addresses | The nodes and their workloads |
+| The control plane's WireGuard address (`.1` of the nodes' subnet) | The nodes' WireGuard addresses | The nodes, their containers and their pods |
 | The control plane's LAN address, from a device's [WireGuard tunnel](../guides/wireguard-access) (`client_subnet`) | The nodes' WireGuard addresses | Devices with a tunnel up |
 | The control plane's LAN address, from anywhere else | The nodes' LAN addresses | Devices on the same network as the nodes |
 
@@ -163,11 +163,21 @@ Once the install has a name, the control plane's agent answers its zone on port 
 | `<node>.node.<zone>` | That node |
 | The domain of a container or S3 instance (and its `console-` name), a host in a stack's `easyhaproxy.*.host` labels, a host of a manifest's Ingress | The nodes its load balancer answers on: every ready node of a swarm, the load balancer's node of a cluster |
 
-Only names in the zone are answered, so a stack's label for `shop.example.com` is not. A name nothing has is answered as missing (`NXDOMAIN`); a name outside the zone is refused, and nothing is forwarded, so a device asks this server for the zone only. A workload on a swarm or cluster without a load balancer has no name here: nothing would answer it. A name two swarms or clusters claim, or two nodes with the same DNS name, are not answered either. Changes are answered within about 10 seconds; answers are kept 30 seconds.
+Only names in the zone are answered, so a stack's label for `shop.example.com` is not. A name nothing has is answered as missing (`NXDOMAIN`); a name outside the zone is refused, so a device asks this server for the zone only. The one exception is the WireGuard address for the nodes: it forwards other names to the control plane's own resolver (the first `nameserver` of its `/etc/resolv.conf`), for questions from the nodes' WireGuard addresses (where their containers' and pods' questions come from too) and from the control plane's own Docker bridges (`docker0`, `docker_gwbridge`, `br-*`) and K3s's `cni0`. A device's tunnel and the LAN get the zone only: it is never an open resolver. Nothing under `nimbus.internal` is forwarded. A workload on a swarm or cluster without a load balancer has no name here: nothing would answer it. A name two swarms or clusters claim, or two nodes with the same DNS name, are not answered either. Changes are answered within about 10 seconds; answers are kept 30 seconds.
 
 When something else already uses port 53 on one of the two addresses, the other is answered anyway, and the control plane's node gets a `dns_error` event naming the address. The agent tries again every 10 seconds.
 
-Containers keep finding each other by service name through Docker's own DNS, and pods through the cluster's: this zone does not replace them. The nodes themselves do not ask it.
+How the nodes and their workloads come to ask it. Each sends `nimbus.internal`, whatever the install's name, so renaming the install changes nothing on them:
+
+| Who | How |
+|---|---|
+| The node | systemd-resolved sends `nimbus.internal`, and only it, to the control plane's WireGuard address (`resolvectl domain wg-nimbus ~nimbus.internal`). It is lost when `wg-nimbus` is made again, so the agent checks it every 10 seconds. A device's `dns import` of another install is more specific, and still wins. |
+| A swarm's containers | The services Nimbus creates or updates, containers, S3 instances and stacks, get the control plane's WireGuard address as their DNS. Docker's own DNS answers the service names, as before, and asks the control plane for the rest, the zone and every other name. A stack service with a `dns:` of its own keeps it. A service deployed before gets it on its next update. |
+| A cluster's pods | Each K3s server has `/var/lib/rancher/k3s/server/manifests/nimbus-coredns.yaml`, the `coredns-custom` ConfigMap with a `nimbus.server` block: CoreDNS sends `nimbus.internal` to the control plane, and everything else where it did before. A new cluster's is written before K3s first starts, so CoreDNS starts with it; a cluster made before gets it from the agent, and CoreDNS reads it again on its own within about a minute and a half. |
+
+While the control plane's agent is down (systemd restarts it within 5 seconds), the zone does not resolve, on the nodes or in their workloads, and a swarm container's other names fail too. Service names keep resolving, through Docker's own DNS, and pods' other names through CoreDNS. With the API down, the agent keeps answering the zone as it last had it.
+
+Containers keep finding each other by service name through Docker's own DNS, and pods through the cluster's: this zone does not replace them.
 
 ### On a person's device
 
