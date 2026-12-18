@@ -12,8 +12,10 @@ Each instance serves two domains through the swarm's or the cluster's EasyHAProx
 
 | Domain | Port | Serves |
 |--------|------|--------|
-| `<name>.<swarm or cluster>.<local_domain>` | 9000 | S3 API |
-| `console-<name>.<swarm or cluster>.<local_domain>` | 9001 | Web console (under `/rustfs/console/`) |
+| `<name>.<swarm or cluster>.<zone>` | 9000 | S3 API |
+| `console-<name>.<swarm or cluster>.<zone>` | 9001 | Web console (under `/rustfs/console/`) |
+
+`<zone>` is the install's [DNS zone](../concepts/networking.md#the-installs-dns-zone), `<install>.nimbus.internal`, or `local_domain` (`nimbus`) while the install has no name.
 
 ## Prerequisites
 

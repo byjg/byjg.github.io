@@ -139,7 +139,7 @@ The exception is a volume given [public access](../guides/volumes.md#public-acce
 
 An install has a name, such as `home`, that tells it from others. An administrator sets it when creating the first account, in the dashboard (**Install** at the bottom of the sidebar), or with `nimbus install rename home`. An upgrade does not choose one.
 
-The name gives the install a DNS zone of its own, `home.nimbus.internal`. **Nothing answers this zone yet**: it is reserved for an upcoming release, and default domains still end in `local_domain`. The name cannot be changed once a workload uses a name of the zone, so choose one to keep.
+The name gives the install a DNS zone of its own, `home.nimbus.internal`, which the control plane answers (see [The install's DNS zone](#the-installs-dns-zone)). Containers and S3 instances created from then on get their default domain in it, `<name>.<swarm or cluster>.home.nimbus.internal`; those created before keep theirs, under `local_domain`. The name cannot be changed once a workload uses a name of the zone, so choose one to keep.
 
 Names in DNS have only lowercase letters, digits and hyphens. A name with anything else keeps it, but is written another way in DNS: `Web_2` is `web-2`. Two names that would be the same there are refused:
 
@@ -148,6 +148,33 @@ Names in DNS have only lowercase letters, digits and hyphens. A name with anythi
 - two containers or S3 instances on one swarm or cluster, unless they have a `--domain` of their own.
 
 Existing names that break these rules keep working. `nimbus install show` and the dashboard list them for administrators.
+
+## The install's DNS zone
+
+Once the install has a name, the control plane's agent answers its zone on port 53 of two addresses, each with the addresses of its own network:
+
+| Asked on | Answers with | For |
+|---|---|---|
+| The control plane's WireGuard address (`.1` of the nodes' subnet) | The nodes' WireGuard addresses | Devices on a [WireGuard tunnel](../guides/wireguard-access) |
+| The control plane's LAN address | The nodes' LAN addresses | Devices on the same network as the nodes |
+
+| Name | Answers |
+|---|---|
+| `<node>.node.<zone>` | That node |
+| The domain of a container or S3 instance (and its `console-` name), a host in a stack's `easyhaproxy.*.host` labels, a host of a manifest's Ingress | The nodes its load balancer answers on: every ready node of a swarm, the load balancer's node of a cluster |
+
+Only names in the zone are answered, so a stack's label for `shop.example.com` is not. A name nothing has is answered as missing (`NXDOMAIN`); a name outside the zone is refused, and nothing is forwarded, so a device asks this server for the zone only. A workload on a swarm or cluster without a load balancer has no name here: nothing would answer it. A name two swarms or clusters claim, or two nodes with the same DNS name, are not answered either. Changes are answered within about 10 seconds; answers are kept 30 seconds.
+
+When something else already uses port 53 on one of the two addresses, the other is answered anyway, and the control plane's node gets a `dns_error` event naming the address. The agent tries again every 10 seconds.
+
+Containers keep finding each other by service name through Docker's own DNS, and pods through the cluster's: this zone does not replace them. The nodes themselves do not ask it.
+
+To ask it from a Linux device, route the zone to one of the two addresses, for example on the LAN:
+
+```bash
+sudo resolvectl dns eth0 192.168.1.10
+sudo resolvectl domain eth0 '~home.nimbus.internal'
+```
 
 ## CLI DNS Setup (host machine)
 
