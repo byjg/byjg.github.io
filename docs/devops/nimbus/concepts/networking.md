@@ -203,7 +203,8 @@ A tunnel whose endpoint is the control plane's LAN address (no `wireguard_public
 |---|---|
 | Linux with systemd 258 or later (Ubuntu 26.04) | A systemd-resolved DNS delegate, `/etc/systemd/dns-delegate.d/nimbus-<install>.dns-delegate` (needs sudo) |
 | Linux with an older systemd (Ubuntu 24.04 has 255) | A local forwarder, `nimbus-dns-forwarder.service` (dnsmasq on `127.0.0.2`, needs `dnsmasq-base` and sudo), and a `resolved.conf.d` drop-in per install sending its zone there |
-| macOS, Windows | Not yet |
+| macOS | `/etc/resolver/<install>.nimbus.internal`, naming the control plane's LAN address (needs sudo). `dig` and `nslookup` do not read it: check with `ping` or `dscacheutil -q host -a name <name>` |
+| Windows | Not possible yet: there is no Windows CLI |
 | Android, iOS | Not possible: they send a domain to a server of its own only for a VPN's whole DNS |
 
 Before systemd 258, a DNS server in resolved's global settings gets every name, not only its domains, so the control plane cannot be set there: it would get every lookup, and away from home whatever answers at its address on another network would too. The forwarder takes that place instead: it sends each imported zone, in `/etc/nimbus/dns-forward.d/<install>.conf`, to its control plane and refuses every other name, which the network's own DNS then answers. Only the zones leave the device. Importing or removing a zone restarts the forwarder and systemd-resolved; removing the last one stops and removes the forwarder. If the forwarder was down, resolved can stay on another global DNS server: `sudo systemctl restart systemd-resolved` brings the zones back. A device whose systemd is upgraded to 258 moves to a delegate the next time the zone is imported.
