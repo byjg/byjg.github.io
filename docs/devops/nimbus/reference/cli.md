@@ -548,7 +548,7 @@ See [Exposing OIDC/OAuth2 Publicly](../guides/oidc-public-proxy) for a full setu
 
 | Subcommand  | Description                    | Key Flags    |
 |-------------|--------------------------------|--------------|
-| `import`    | Resolve the install's zone on this device, through the control plane's LAN address (Linux, systemd 258+, sudo) | |
+| `import`    | Resolve the install's zone on this device, through the control plane's LAN address (Linux with systemd-resolved, sudo; before systemd 258 it needs `dnsmasq-base`) | |
 | `remove`    | Stop resolving an install's zone on this device; also removes what `nimbus dns create` of older versions set up | `--install` (default: the install the context reaches) |
 | `list`      | The installs' zones imported on this device | |
 

@@ -81,7 +81,7 @@ Requires SSH access to the machines: the control plane (`CP_IP`) and the nodes. 
 
 `CP_IP` is required. `CP_IP=localhost` installs the control plane on the machine running the tests, but only when you say so; it is never assumed.
 
-The tests talk to the installation through a CLI context of their own, `tests_e2e/.cli/config.json` (ignored by git). Your `~/.nimbus` contexts, and any `NIMBUS_CONFIG` or `NIMBUS_TOKEN` in your shell, are neither used nor touched. The swarm and S3 tests name their install `e2e<set>` and run `nimbus dns import`, which sends that zone, and only it, to the test's control plane: a systemd-resolved DNS delegate on the machine running them (systemd 258 or later, with sudo), removed at the end.
+The tests talk to the installation through a CLI context of their own, `tests_e2e/.cli/config.json` (ignored by git). Your `~/.nimbus` contexts, and any `NIMBUS_CONFIG` or `NIMBUS_TOKEN` in your shell, are neither used nor touched. The swarm and S3 tests name their install `e2e<set>` and run `nimbus dns import`, which sends that zone, and only it, to the test's control plane: a systemd-resolved DNS delegate on the machine running them (with sudo; before systemd 258 a local forwarder, which needs `dnsmasq-base`), removed at the end.
 
 ```bash
 CP_IP=192.168.1.5 NODE1_IP=192.168.1.10 NODE2_IP=192.168.1.11 ./tests_e2e/test-swarm-cli.sh
