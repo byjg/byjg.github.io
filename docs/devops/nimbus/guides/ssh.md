@@ -173,6 +173,7 @@ Match host prod-worker-1 exec "'/usr/local/bin/nimbus' '--context' 'prod' 'ssh' 
 - **A key only ssh-agent holds** (no private key file: a hardware key, a password manager's agent) works the same: `IdentityFile` is its public key, which `nimbus ssh config` writes to `~/.nimbus/ssh/<context>/agent-<hash>.pub` (or the `.pub` you name with `-i`), and ssh signs with the agent's private key, `IdentitiesOnly yes` included. Keep the agent running (`SSH_AUTH_SOCK`) where you run ssh.
 - **The nimbus binary** is named by its full path, so the entries work when `nimbus` is not on your `PATH`; `--nimbus <path>` names another (after an upgrade that moves it, generate them again). The context is named too: `--context` in every command. A `--token` is not written: ssh then needs `NIMBUS_TOKEN` in its environment.
 - **`ssh -G`, and tab completion** that runs it, evaluate `Match exec`: they sign a certificate too.
+- **Paths with a quote or backslash are refused.** The key's path, the nimbus binary's and the context go into the `Match exec` line, which OpenSSH before 9.8 (9.6 on Ubuntu 24.04) splits without undoing escapes: a `"`, `'` or `\` there makes ssh refuse the file or run `nimbus ssh cert` with another path. `nimbus ssh config` says so and writes nothing; spaces and `%` are fine.
 
 VS Code Remote-SSH reads `~/.ssh/config` and its Includes: pick the host (`prod-worker-1`) from **Remote-SSH: Connect to Host**.
 

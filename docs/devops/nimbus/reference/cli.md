@@ -561,16 +561,16 @@ Reach the API over WireGuard from your own device, as an access peer of the cont
 | Subcommand      | Description | Key Flags |
 |-----------------|-------------|-----------|
 | `keygen`        | Generate a device's key pair, offline (needs no configured context). Keeps the private key in `~/.nimbus/wg-<name>.key` (mode `0600`, never overwritten) and prints the public key | `--name` |
-| `enroll`        | Enroll your device with the key `keygen` kept; writes its complete WireGuard config (default `./<name>.conf`) and a nimbus context `~/.nimbus/wg-<name>.json` (API at the control plane's WireGuard address, CA embedded, no credentials). Needs `nimbus:network:*:enroll` | `--name`, `--file` |
-| `enroll-others` | Enroll a device for another user from their public key; writes the config with `<paste your private key>` in place of the private key, and the context beside it (`<name>.json`). Needs `nimbus:network:*:enroll-others`; the user must hold `enroll` | `--user`, `--name`, `--public-key`, `--file` |
+| `enroll`        | Enroll your device with the key `keygen` kept; writes its complete WireGuard config (default `./<name>.conf`) and a nimbus context `~/.nimbus/wg-<name>.json` (API at the control plane's WireGuard address, CA embedded, no credentials). Needs `nimbus:network:*:enroll` | `--name`, `--file`, `--endpoint` |
+| `enroll-others` | Enroll a device for another user from their public key; writes the config with `<paste your private key>` in place of the private key, and the context beside it (`<name>.json`). Needs `nimbus:network:*:enroll-others`; the user must hold `enroll` | `--user`, `--name`, `--public-key`, `--file`, `--endpoint` |
 | `list`          | Your devices, or everyone's with `enroll-others` | |
 | `revoke`        | Remove a device: `<id>`, or the name of one of your own devices | |
 
-A device name is 1 to 15 lowercase letters, digits and hyphens: it names the config file, and `wg-quick` names the interface after it. No command overwrites a file; `--file` is the config's path (`--output` is the global table/JSON switch).
+A device name is 1 to 15 lowercase letters, digits and hyphens: it names the config file, and `wg-quick` names the interface after it. No command overwrites a file; `--file` is the config's path (`--output` is the global table/JSON switch). `--endpoint host:port` is the control plane's address as this device reaches it, kept with the device; without it the config takes the API's `wireguard_public_endpoint`, else the node's address, and the command notes when that works on the LAN only.
 
 ```bash
 nimbus wg keygen --name laptop
-nimbus wg enroll --name laptop
+nimbus wg enroll --name laptop                  # or --endpoint vpn.example.com:51820
 sudo install -m 600 laptop.conf /etc/wireguard/ && sudo wg-quick up laptop
 nimbus --context wg-laptop configure --api-url https://<CONTROL_PLANE_WG_IP>:8443 --access-key KEY --secret-key SECRET
 nimbus --context wg-laptop node list

@@ -197,7 +197,7 @@ A [WireGuard tunnel](../guides/wireguard-access) to the install, enrolled once i
 | Tunnel up, anywhere | through the tunnel | The nodes' WireGuard addresses |
 | Away from the LAN, tunnel down | nowhere | Nothing |
 
-A tunnel whose endpoint is the control plane's LAN address (no `wireguard_public_endpoint`) does not route it: the tunnel would carry its own packets. Such a device is on the LAN, and gets the LAN's answers. An endpoint given as a name that resolves to that LAN address breaks the tunnel the same way; give the address itself then. A device enrolled before the install had a name gets the route once its config is downloaded again (the dashboard's **WireGuard Access** page, or `GET /v1/wireguard/access/{id}/config`) and the tunnel restarted. The tunnel's config has nothing else: no scripts and no `DNS =` line, so every WireGuard app imports it.
+A tunnel whose endpoint is the control plane's LAN address (no `wireguard_public_endpoint`, or a device enrolled with `--endpoint` at that address) does not route it: the tunnel would carry its own packets. Such a device is on the LAN, and gets the LAN's answers. An endpoint given as a name that resolves to that LAN address breaks the tunnel the same way; give the address itself then. A device enrolled before the install had a name gets the route once its config is downloaded again (the dashboard's **WireGuard Access** page, or `GET /v1/wireguard/access/{id}/config`) and the tunnel restarted. The tunnel's config has nothing else: no scripts and no `DNS =` line, so every WireGuard app imports it.
 
 | Device | `nimbus dns import` |
 |---|---|

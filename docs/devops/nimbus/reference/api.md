@@ -387,17 +387,17 @@ Access peers: people's devices on the WireGuard overlay, peers of the control-pl
 
 | Method   | Path                                 | Needs | Description |
 |----------|--------------------------------------|-------|-------------|
-| `POST`   | `/v1/wireguard/access`               | `nimbus:network:*:enroll` | Enroll one of your devices: `{"name", "public_key"}`; `201` |
-| `POST`   | `/v1/wireguard/access/others`        | `nimbus:network:*:enroll-others` | Enroll a device for `{"user"}` (email or ID), who must hold `enroll` (their own scopes or a group's; `403` otherwise): `{"name", "public_key", "user"}`; `201` |
+| `POST`   | `/v1/wireguard/access`               | `nimbus:network:*:enroll` | Enroll one of your devices: `{"name", "public_key", "endpoint"?}`; `201` |
+| `POST`   | `/v1/wireguard/access/others`        | `nimbus:network:*:enroll-others` | Enroll a device for `{"user"}` (email or ID), who must hold `enroll` (their own scopes or a group's; `403` otherwise): `{"name", "public_key", "user", "endpoint"?}`; `201` |
 | `GET`    | `/v1/wireguard/access`               | `enroll` | Your devices; everyone's with `enroll-others` too |
 | `GET`    | `/v1/wireguard/access/{id}/config`   | `enroll` | A device's config again |
 | `DELETE` | `/v1/wireguard/access/{id}`          | `enroll` | Revoke a device; `{"message", "node_id"}` |
 
 `{id}` is a device's ID, or the name of one of the caller's own devices. Another user's device is found with `enroll-others` only (`404` otherwise).
 
-`name` is 1 to 15 lowercase letters, digits and hyphens, unique per user; `public_key` is a WireGuard public key (32 bytes in base64). Both are checked before anything is stored (`400`). A key already enrolled, or a node's, is `409`, as is a control plane whose agent cannot take access peers yet (update it first).
+`name` is 1 to 15 lowercase letters, digits and hyphens, unique per user; `public_key` is a WireGuard public key (32 bytes in base64). `endpoint`, optional, is the control plane's `host:port` as this device reaches it, kept with the device. All three are checked before anything is stored (`400`). A key already enrolled, or a node's, is `409`, as is a control plane whose agent cannot take access peers yet (update it first).
 
-Enrolling and getting a config answer with `{"peer", "wireguard_config", "api_url", "tls_ca"}`, and enrolling also with `node_id`, the control-plane node whose `update_wireguard_peers` task was queued. `wireguard_config` has `<paste your private key>` where the device's private key goes: the API never has it. Its peer is the control plane, at `wireguard_public_endpoint` (else the node's address and `wireguard_port`), with a preshared key derived like the nodes' ones, `AllowedIPs` the control plane's WireGuard address and `PersistentKeepalive = 25`. `api_url` is the API at that address.
+Enrolling and getting a config answer with `{"peer", "wireguard_config", "api_url", "tls_ca", "endpoint_is_lan"}`, and enrolling also with `node_id`, the control-plane node whose `update_wireguard_peers` task was queued. `wireguard_config` has `<paste your private key>` where the device's private key goes: the API never has it. Its peer is the control plane, at the device's own `endpoint`, else `wireguard_public_endpoint`, else the node's address and `wireguard_port`; `endpoint_is_lan` is `true` in that last case, or when the device's own endpoint is that address: the tunnel then works only where it is reached directly. The peer has a preshared key derived like the nodes' ones, `AllowedIPs` the control plane's WireGuard address (and, once the install has a name and the endpoint is not the node's address, its LAN address, for the DNS zone) and `PersistentKeepalive = 25`. `peer.endpoint` is the device's own endpoint, absent when it has none. `api_url` is the API at that address.
 
 Enrolling and revoking queue the new WireGuard config on the control-plane node only, and are recorded in the audit log (`network:enroll`, `network:enroll-others`). Deleting a user revokes their devices.
 
