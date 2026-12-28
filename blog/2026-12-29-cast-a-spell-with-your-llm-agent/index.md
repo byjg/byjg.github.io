@@ -58,7 +58,7 @@ The pairing is another one that is worth an example. I work with Claude and call
 [claude ⇄ codex] ~/projects/api ✦ the transfer accepts a negative amount
 ```
 
-Claude works on the problem. When it stops to ask me something, like "A or B?", Codex looks at the code and answers. I read the answer and decide if it goes to Claude, or I write to Codex and ask "why not A?". Nothing goes from one to the other without my Enter.
+Claude works on the problem. Each time it stops, Parolsh automatically sends Codex my original question and Claude’s response since its last tool call. That can send context to another provider. If Claude asks "A or B?", I read Codex’s suggestion and can ask "why not A?". Only when I press Enter does Codex’s answer go back to Claude.
 
 Parolsh does not have a model. It talks to the agent using the [Agent Client Protocol (ACP)](https://agentclientprotocol.com), so it works with Claude Code, Codex, Gemini CLI, Qwen Code and others, including an agent connected to a model that runs at home.
 
@@ -113,6 +113,12 @@ If it fails, show me the error.
 set -euo pipefail
 hook=$(cat "$HOME/.secrets/website-deploy-hook")
 curl -fsS -X POST "$hook"
+```
+
+First, I make the script executable.
+
+```bash
+chmod +x ~/.config/parolsh/spells/deploy-website/deploy.sh
 ```
 
 And I say:
