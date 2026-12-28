@@ -123,7 +123,7 @@ nimbus vm create --name web --node raspberry-01 --image ubuntu-24.04 --size medi
 |------|---------|
 | `--name` | The VM's name, which is also its hostname: lowercase letters, digits and hyphens. |
 | `--node` | The VM host to run it on. Without it, Nimbus picks one: see [Placement](#placement). |
-| `--image` | A name from `nimbus vm images` (`ubuntu-24.04`, the default; `ubuntu-22.04`; `debian-12`), built for the node's architecture, or an https URL to a qcow2 or raw cloud image. |
+| `--image` | A name from `nimbus vm images` (`ubuntu-24.04`, the default; `ubuntu-22.04`; `debian-12`), built for the node's architecture, or an https URL to a qcow2 or raw cloud image, plain or compressed with xz or gzip (`.qcow2.xz`, `.img.gz`). See [Images from a URL](#images-from-a-url). |
 | `--size` | A size with whole vCPUs, from `nimbus vm sizes`. Or give `--cpu` (whole vCPUs) and `--memory`. Neither means `small`: 1 vCPU, 1G. |
 | `--disk` | The disk, `20G` by default. |
 | `--ssh-key` | A public key file allowed to log in, repeatable. |
@@ -176,6 +176,33 @@ On the node, the VM lives in `/var/lib/nimbus/vms/<id>/`:
   its filesystems use;
 - `vars.fd`, the VM's UEFI variables;
 - `console.log`, its serial console.
+
+### Images from a URL
+
+The node downloads the image, unpacks it when it is compressed with xz or gzip
+(told by its content, not its name) and keeps the unpacked file, so the next VM
+from the same URL starts from it. The first `.xz` image installs `xz` on a node
+that lacks it. The create fails, with the reason, when:
+
+- the file is not a disk image: only qcow2, and raw images with a boot sector
+  (MBR, GPT or FAT), are accepted. Archives such as `.zip` or `.tar.gz`, and
+  other disk formats (vmdk, vdi, vhdx), are not;
+- the image depends on another file (a qcow2 with a backing file or an external
+  data file). Make a standalone one with `qemu-img convert -O qcow2 in.qcow2
+  out.qcow2`;
+- the image is larger than `--disk`: the error says the size it needs.
+
+An image already on the node is never changed nor removed, since disks of VMs may
+be built on it. When one is refused, the error names its files: one, or two when
+an older agent kept it compressed and it was unpacked beside it. To download the
+image again, delete all of them on the node, after checking that no VM uses any.
+
+For an image you build yourself, compress inside the qcow2 instead: it needs no
+unpacking, and QEMU runs it as it is.
+
+```bash
+qemu-img convert -c -O qcow2 src.qcow2 dst.qcow2
+```
 
 ### Your own cloud-init
 

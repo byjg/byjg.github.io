@@ -165,7 +165,7 @@ VMs on VM hosts; see [VMs](../guides/vms).
 
 | Subcommand | Description | Key Flags |
 |------------|-------------|-----------|
-| `create`   | Create a VM on a VM host and start it | `--name`, `--node` (placed on a VM host that fits when omitted), `--image` (default `ubuntu-24.04`), `--size` or `--cpu`/`--memory`, `--disk` (default `20G`), `--ssh-key`, `--ssh-profile` (repeatable), `--cloud-init`, or `--profile` for the image, size, disk, keys and cloud-init of a VM profile |
+| `create`   | Create a VM on a VM host and start it | `--name`, `--node` (placed on a VM host that fits when omitted), `--image` (default `ubuntu-24.04`; or an https URL to a qcow2 or raw image, plain, `.xz` or `.gz`), `--size` or `--cpu`/`--memory`, `--disk` (default `20G`), `--ssh-key`, `--ssh-profile` (repeatable), `--cloud-init`, or `--profile` for the image, size, disk, keys and cloud-init of a VM profile |
 | `list`     | List VMs, with their profile, addresses, how to log in and, while they run, what they use | `-o json` |
 | `describe` | Show a VM's details | `VM` |
 | `start`    | Start a stopped VM | `VM` |
