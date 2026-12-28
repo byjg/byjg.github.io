@@ -51,7 +51,7 @@ See [Networking](networking) for a detailed IP interaction map.
 
 ## Task Queue
 
-The API doesn't connect directly to nodes. For what it has to do on them, it queues tasks (e.g., `swarm_init`, `k3s_install_server`, `setup_nfs_export`) which agents poll for and execute asynchronously. Task results are reported back via the API, which updates resource state accordingly.
+The API doesn't connect directly to nodes. For what it has to do on them, it queues tasks (e.g., `swarm_init`, `k3s_install_server`, `setup_nfs_export`) which agents poll for and execute asynchronously. Task results are reported back via the API, which updates resource state accordingly. An agent keeps each result on disk (`/var/lib/nimbus/pending-results`, readable by root only) until the API has it, and sends it again if the API was unreachable, also after a restart: a task that has run does not run again because its result was lost.
 
 ## State
 
