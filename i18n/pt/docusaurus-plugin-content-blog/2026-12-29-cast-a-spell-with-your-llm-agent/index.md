@@ -58,7 +58,7 @@ A dupla de agentes também merece um exemplo. Eu trabalho com o Claude e chamo o
 [claude ⇄ codex] ~/projects/api ✦ a transferência aceita valor negativo
 ```
 
-O Claude trabalha no problema. Toda vez que ele para, o Parolsh envia automaticamente ao Codex o meu pedido original e a resposta do Claude desde a última chamada de ferramenta. Isso pode levar o contexto da conversa a outro provedor. Se o Claude pergunta "A ou B?", eu leio a sugestão do Codex e posso perguntar "por que não A?". Só quando aperto Enter é que a resposta do Codex volta para o Claude.
+O Claude trabalha no problema. Toda vez que ele para, o Parolsh envia automaticamente ao Codex a resposta do Claude desde a última chamada de ferramenta. Na primeira vez, o meu pedido original vai junto. Isso pode levar o contexto da conversa a outro provedor. Se o Claude pergunta "A ou B?", eu leio a sugestão do Codex e posso perguntar "por que não A?". Só quando aperto Enter é que a resposta do Codex volta para o Claude.
 
 O Parolsh não tem um modelo. Ele conversa com o agente usando o [Agent Client Protocol (ACP)](https://agentclientprotocol.com), então funciona com Claude Code, Codex, Gemini CLI, Qwen Code e outros, inclusive um agente ligado a um modelo que roda em casa.
 
