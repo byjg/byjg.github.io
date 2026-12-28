@@ -68,6 +68,20 @@ Everything after `--` goes to the `docker` installed on your machine. It talks t
 - What you create this way is not managed by Nimbus: see [Unmanaged resources](#unmanaged-resources).
 - A session ends after one hour with nothing sent either way, after 12 hours in any case, and within seconds when your access is removed. Each request is in the [audit log](../concepts/security.md#audit-log).
 
+## Private images
+
+Nimbus does not store registry credentials yet. A swarm uses the logins of the manager node: log in there as root, the user the agent runs as.
+
+```bash
+sudo docker login reg.example.com
+```
+
+From then on, containers and stacks deployed with an image of that registry can be pulled by every node of the swarm, which keeps the credentials with the service. After a new password, log in again and update the container or deploy the stack again.
+
+- Log in on **each manager**, since another one may take over. An update from a manager with no login for any registry in use leaves the credentials the service has.
+- A stack with images from several registries needs a login for each private one: deploying it again erases the credentials of a registry the manager is not logged in to, when it is logged in to another. The agent's log names such registries, except Docker Hub.
+- Docker keeps the password unencrypted in `/root/.docker/config.json`, unless a [credential helper](https://docs.docker.com/reference/cli/docker/login/#credential-stores) is set up. Use an account or token that can only pull.
+
 ## Load balancer management
 
 If you didn't use `--lb` at creation time, you can manage the load balancer separately:
