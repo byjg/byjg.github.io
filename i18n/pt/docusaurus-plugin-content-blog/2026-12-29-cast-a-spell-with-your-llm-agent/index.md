@@ -1,14 +1,14 @@
 ---
 slug: cast-a-spell-with-your-llm-agent
-title: "Neste ano novo, lance um feitiço com o seu agente de IA"
+title: "Neste ano novo, lance um encantamento com o seu agente de IA"
 authors: [byjg]
 date: 2026-12-29
 tags: [parolsh, ai, shell, acp, mcp, automation]
-description: "O Parolsh é um shell onde a linguagem natural e o terminal ficam no mesmo prompt. O recurso que eu mais gosto é o spell: o agente avalia, e um shell script faz o resto."
+description: "O Parolsh é um shell onde a linguagem natural e o terminal ficam no mesmo prompt. Meu recurso favorito é o encantamento: o agente avalia, e um shell script faz o resto."
 image: ./cover.png
 ---
 
-# Neste ano novo, lance um feitiço com o seu agente de IA
+# Neste ano novo, lance um encantamento com o seu agente de IA
 
 ![Um prompt do Parolsh com o texto: cast the spell of deploy my website](./cover.png)
 
@@ -36,7 +36,7 @@ Para quem é usuário pesado de terminal, as coisas com que estamos acostumados 
 - **O meu shell**: o meu `~/.bashrc`, os meus aliases, o `Tab` para completar, e um `cd` ou um `export` que continua valendo no próximo comando. O `vim` e o `top` também funcionam.
 - **Modo shell**: `!` sozinho trava o prompt no Bash, e `?` sozinho volta para o agente.
 - **Compartilhar uma saída**: `!+comando` roda o comando, e a saída vai junto com a minha próxima pergunta.
-- **Tarefas longas não me travam**: quando o agente roda algo demorado, um comando ou um spell, isso pode ir para segundo plano e eu recebo o prompt de volta. Também posso mandar para lá com `Ctrl+Z`. Quando termina, vejo o resultado no prompt.
+- **Tarefas longas não me travam**: quando o agente roda algo demorado, um comando ou um encantamento (spell, em inglês), isso pode ir para segundo plano e eu recebo o prompt de volta. Também posso mandar para lá com `Ctrl+Z`. Quando termina, vejo o resultado no prompt.
 - **Sessões**: `#sessions` lista as conversas antigas e `#resume` volta para uma delas.
 - **Dupla de agentes**: `#pair` coloca dois agentes para trabalhar juntos no mesmo terminal.
 
@@ -58,13 +58,13 @@ A dupla de agentes também merece um exemplo. Eu trabalho com o Claude e chamo o
 [claude ⇄ codex] ~/projects/api ✦ a transferência aceita valor negativo
 ```
 
-O Claude trabalha no problema. Quando ele para e me pergunta algo, como "A ou B?", o Codex olha o código e responde. Eu leio a resposta e decido se ela vai para o Claude, ou escrevo para o Codex e pergunto "por que não A?". Nada passa de um para o outro sem o meu Enter.
+O Claude trabalha no problema. Toda vez que ele para, o Parolsh envia automaticamente ao Codex a resposta do Claude desde a última chamada de ferramenta. Na primeira vez, o meu pedido original vai junto. Isso pode levar o contexto da conversa a outro provedor. Se o Claude pergunta "A ou B?", eu leio a sugestão do Codex e posso perguntar "por que não A?". Só quando aperto Enter é que a resposta do Codex volta para o Claude.
 
 O Parolsh não tem um modelo. Ele conversa com o agente usando o [Agent Client Protocol (ACP)](https://agentclientprotocol.com), então funciona com Claude Code, Codex, Gemini CLI, Qwen Code e outros, inclusive um agente ligado a um modelo que roda em casa.
 
-Entre todos esses recursos, o que eu mais gosto é o spell, que em português é feitiço.
+Entre todos esses recursos, o que eu mais gosto é o encantamento.
 
-## O que é um spell
+## O que é um encantamento
 
 Eu tenho um servidor de Vintage Story para o meu filho. De vez em quando ele pede um mod novo. Aí eu tenho que procurar o mod, ver se é compatível com a versão do servidor, copiar o arquivo, reiniciar o servidor e esperar para ver se ele volta.
 
@@ -74,19 +74,19 @@ Hoje eu só digo:
 
 ```text
 [claude] ~ ✦ baixa o mod de instrumentos do site
-  e lança o spell para fazer o deploy
+  e lança o encantamento para fazer o deploy
 ```
 
-Um spell é parecido com uma skill, mas com um shell script no centro. É um diretório com dois arquivos:
+Um encantamento é parecido com uma skill, mas com um shell script no centro. É um diretório com dois arquivos:
 
 - **O script** faz a parte que é sempre igual. Ele não improvisa.
 - **As instruções** dizem ao agente o que verificar antes de rodar o script, e o que fazer se ele falhar.
 
-No meu exemplo, o agente baixa o mod porque eu pedi. Depois ele segue as instruções do spell: lê a versão do mod, vê se funciona com a versão do meu servidor e se falta algum outro mod. Se tiver dúvida, ele me pergunta.
+No meu exemplo, o agente baixa o mod porque eu pedi. Depois ele segue as instruções do encantamento: lê a versão do mod, vê se funciona com a versão do meu servidor e se falta algum outro mod. Se tiver dúvida, ele me pergunta.
 
-Aí sim ele lança o spell, e daí em diante é só o script. O script verifica se o arquivo é mesmo um mod e se já não está no servidor. Ele para o servidor, faz um backup do mundo, copia o mod, confere se a cópia está correta, inicia o servidor e espera até o jogo estar pronto.
+Aí sim ele lança o encantamento, e daí em diante é só o script. O script verifica se o arquivo é mesmo um mod e se já não está no servidor. Ele para o servidor, faz um backup do mundo, copia o mod, confere se a cópia está correta, inicia o servidor e espera até o jogo estar pronto.
 
-O servidor demora alguns minutos para iniciar, mas não preciso ficar esperando. Um spell que leva mais de 30 segundos vai para segundo plano automaticamente, e eu continuo o meu trabalho. Posso perguntar "como está indo?", e quando ele termina o Parolsh avisa a mim e ao agente, que pode me dar o resultado ou dizer o que fazer se falhou.
+O servidor demora alguns minutos para iniciar, mas não preciso ficar esperando. Um encantamento que leva mais de 30 segundos vai para segundo plano automaticamente, e eu continuo o meu trabalho. Posso perguntar "como está indo?", e quando ele termina o Parolsh avisa a mim e ao agente, que pode me dar o resultado ou dizer o que fazer se falhou.
 
 Não precisei ensinar um script a escolher um mod. E não preciso confiar que o agente vai se lembrar do backup.
 
@@ -94,7 +94,7 @@ Não precisei ensinar um script a escolher um mod. E não preciso confiar que o 
 
 O segundo exemplo é menor. Para fazer o deploy de um site eu tenho que chamar uma URL que tem um segredo dentro dela. O agente não precisa conhecer esse segredo. Só precisa saber que existe um script que faz o deploy.
 
-Este é o spell inteiro, em `~/.config/parolsh/spells/deploy-website/`:
+Este é o encantamento inteiro, em `~/.config/parolsh/spells/deploy-website/`:
 
 ```toml
 # spell.toml
@@ -115,43 +115,49 @@ hook=$(cat "$HOME/.secrets/website-deploy-hook")
 curl -fsS -X POST "$hook"
 ```
 
+Primeiro, dou permissão de execução ao script.
+
+```bash
+chmod +x ~/.config/parolsh/spells/deploy-website/deploy.sh
+```
+
 E eu digo:
 
 ```text
-[claude] ~/projects/website ✦ lança o spell de deploy do meu site
+[claude] ~/projects/website ✦ lança o encantamento de deploy do meu site
 ```
 
-Um detalhe é importante aqui. O agente lê o script antes de lançar o spell, então o segredo não pode estar escrito no script nem no `spell.toml`. O script lê o segredo de outro arquivo. Isso mantém o segredo fora da conversa, mas não é um cofre. O agente roda com o meu usuário, e poderia abrir esse arquivo se resolvesse fazer isso.
+Um detalhe é importante aqui. O agente lê o script antes de lançar o encantamento, então o segredo não pode estar escrito no script nem no `spell.toml`. O script lê o segredo de outro arquivo. Isso mantém o segredo fora da conversa, mas não é um cofre. O agente roda com o meu usuário, e poderia abrir esse arquivo se resolvesse fazer isso.
 
 ## Não precisa do melhor modelo
 
 Como o script faz a parte difícil, e também faz as validações, o agente tem menos para decidir. Ele tem que entender o que eu pedi, seguir as instruções e chamar o script com o argumento certo.
 
-Por causa disso eu posso lançar um spell com um modelo menor, que roda na minha própria máquina. Se ele escolher o arquivo errado, o script recusa. Os passos são os mesmos com qualquer agente.
+Por causa disso eu posso lançar um encantamento com um modelo menor, que roda na minha própria máquina. Se ele escolher o arquivo errado, o script recusa. Os passos são os mesmos com qualquer agente.
 
-## Os mesmos spells no Claude Code e no Codex
+## Os mesmos encantamentos no Claude Code e no Codex
 
-O Parolsh entrega os spells para o agente por um servidor MCP local. O mesmo servidor funciona fora do Parolsh, então posso usar os meus spells quando estou no Claude Code ou no Codex:
+O Parolsh entrega os encantamentos para o agente por um servidor MCP local. O mesmo servidor funciona fora do Parolsh, então posso usar os meus encantamentos quando estou no Claude Code ou no Codex:
 
 ```bash
 claude mcp add --scope user parolsh-spells -- parolsh mcp --spells
 codex mcp add parolsh-spells -- parolsh mcp --spells
 ```
 
-Eu escrevo o spell uma vez, e todos eles sabem lançar.
+Eu escrevo o encantamento uma vez, e todos eles sabem lançar.
 
 Dentro do Parolsh o agente também recebe o histórico do projeto do mesmo jeito. Posso perguntar "como resolvemos isso na semana passada?" e ele procura nas sessões antigas, até nas que eu tive com outro agente.
 
-## O seu primeiro spell
+## O seu primeiro encantamento
 
 Você não precisa escrever à mão. Faça a tarefa uma vez com o agente, do jeito que você faz hoje, e no final peça:
 
 ```text
-[claude] ~ ✦ salva o que acabamos de fazer como um spell
+[claude] ~ ✦ salva o que acabamos de fazer como um encantamento
 ```
 
 O agente escreve os dois arquivos. Leia antes de usar, porque é um script que vai rodar na sua máquina.
 
-O Parolsh ainda é novo e as coisas podem mudar entre as versões. A página [Getting started](/docs/ai/parolsh/getting-started) mostra como instalar, e a página de [spells](/docs/ai/parolsh/spells) tem todos os detalhes.
+O Parolsh ainda é novo e as coisas podem mudar entre as versões. A página [Getting started](/docs/ai/parolsh/getting-started) mostra como instalar, e a página de [encantamentos](/docs/ai/parolsh/spells) tem todos os detalhes.
 
 Sempre tem aquela tarefa que a gente faz todo mês e toda vez tem que lembrar como era. A minha sugestão para o ano novo é começar por ela.
