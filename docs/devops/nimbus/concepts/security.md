@@ -63,7 +63,7 @@ The control plane encrypts these secrets in its database with AES-256-GCM, under
 - the private keys of the TLS certificates you upload
 - the variables of every load balancer, which hold its stats password
 - the text of stacks and manifests, with their variables (`--env`)
-- the contents of the tasks sent to nodes, which can carry any of the above. Once a task ends, the variables and files in it are deleted
+- the contents of the tasks sent to nodes, which can carry any of the above. Once a task ends, the variables, files, keys and tokens in it are deleted
 
 Configs are **not** encrypted.
 
