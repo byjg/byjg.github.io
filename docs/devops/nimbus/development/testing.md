@@ -6,6 +6,10 @@ title: "End-to-End Tests"
 
 # End-to-End Tests
 
+`make test` runs the Go tests and the web UI's. The UI's are `ui/src/**/*.test.js`, run by Node's own test runner without a browser: they cover the logic in `ui/src/lib` and `ui/src/composables`, such as when the activity dock opens, follows an action and closes. How a page looks is still checked by eye.
+
+What follows is about the end-to-end tests.
+
 Integration tests that exercise the full nimbus stack (API server, agent, CLI).
 
 Naming: `test-{feature}-{method}.sh` where method is `cli` (provisioned via nimbus CLI) or `manifest` (provisioned via `nimbus manifest apply`).
