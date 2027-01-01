@@ -77,7 +77,15 @@ Today I just say:
   and cast the spell to deploy it
 ```
 
-A spell is like a skill, but with a shell script at the center of it. It is a directory with two files:
+The name comes from Merlin, the wizard. He does not reinvent a spell every time he needs it. He knows which spell to cast, when to cast it, and how to adapt it to the situation.
+
+That is the idea behind spells in Parolsh. The agent is the wizard. It brings judgement. The script brings predictability.
+
+A spell is like a skill, but with a shell script at its core. A skill teaches the wizard. A spell is written in a book. Any wizard can cast it, whether it is Claude, Codex or a model running at home.
+
+A skill can include scripts too. The difference is who controls the execution. With a skill, the agent decides how to carry out the steps. When it casts a spell, Parolsh runs the script exactly as I wrote it.
+
+In this example, the spell is a directory with two files:
 
 - **The script** does the part that is always the same. It does not improvise.
 - **The instructions** tell the agent what to check before it runs the script, and what to do if it fails.
@@ -124,7 +132,7 @@ chmod +x ~/.config/parolsh/spells/deploy-website/deploy.sh
 And I say:
 
 ```text
-[claude] ~/projects/website ✦ cast the spell of deploy my website
+[claude] ~/projects/website ✦ cast the website deployment spell
 ```
 
 One detail is important here. The agent reads the script before it casts the spell, so the secret cannot be written in the script or in the `spell.toml`. The script reads it from another file. This keeps the secret out of the conversation, but it is not a vault. The agent runs with my user, and it could open that file if it decided to.
