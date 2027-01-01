@@ -32,6 +32,8 @@ nimbus container create \
   --port 80:80
 ```
 
+For an image in a private registry on a swarm, see [Private images](swarms-and-load-balancing.md#private-images).
+
 ## Edit a container
 
 Update the image, size (or CPU and memory), replicas, volumes, or other mutable configuration of a running instance. Name and target (swarm/cluster) cannot be changed after creation.

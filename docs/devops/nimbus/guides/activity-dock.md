@@ -24,7 +24,7 @@ When the dock is closed it takes no space and makes no requests.
 
 Each row is either a **node event** (recorded by the control plane, such as `deploy_started` or `ssh_update_failed`) or an **agent task** (queued on a node, such as `os_update` or `reboot`), newest first. A row names the node, which links to it.
 
-Two things the feed leaves out. Housekeeping the control plane queues on its own — status refreshes, WireGuard peer syncs, agent reconfiguration — is hidden, because it is not an action anyone took and there is a lot of it. And a task disappears from the feed once the control plane prunes it, ten minutes after it finishes; events are kept, so older history is events only.
+Two things the feed leaves out. Housekeeping the control plane queues on its own — status refreshes, WireGuard peer syncs, agent reconfiguration — is hidden, because it is not an action anyone took and there is a lot of it. And a task disappears from the feed once the control plane deletes it, 7 days after it finishes (10 minutes for log fetches and scans for unmanaged workloads); events are kept, so older history is events only. How an OS update, an agent update or a reboot ended is recorded as an event too, so a node's last ones can still be found.
 
 While an action you started is being watched, the dock shows that action alone. **All** switches to everything, where you can narrow by node or type in the filter box. **Clear** forgets the finished actions.
 

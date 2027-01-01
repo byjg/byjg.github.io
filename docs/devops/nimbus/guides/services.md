@@ -17,6 +17,8 @@ nimbus service deploy \
   --file docker-compose.yml
 ```
 
+For images in a private registry, see [Private images](swarms-and-load-balancing.md#private-images).
+
 ### With environment variables
 
 ```bash
