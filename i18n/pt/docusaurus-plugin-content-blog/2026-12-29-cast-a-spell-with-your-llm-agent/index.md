@@ -77,7 +77,15 @@ Hoje eu só digo:
   e lança o encantamento para fazer o deploy
 ```
 
-Um encantamento é parecido com uma skill, mas com um shell script no centro. É um diretório com dois arquivos:
+O nome vem do mago Merlin. Ele não reinventa um encantamento toda vez que precisa. Ele sabe qual encantamento lançar, quando lançar e como adaptar para a situação.
+
+Essa é a ideia por trás dos encantamentos do Parolsh. O agente é o mago. Ele avalia a situação. O script traz a previsibilidade.
+
+Um encantamento é parecido com uma skill, mas com um shell script no centro. Uma skill ensina o mago. Um encantamento fica registrado em um livro. Qualquer mago pode lançá-lo, seja o Claude, o Codex ou um modelo que roda em casa.
+
+Uma skill também pode incluir scripts. A diferença é quem controla a execução. Com uma skill, o agente decide como executar os passos. Quando ele lança um encantamento, o Parolsh roda o script exatamente como eu escrevi.
+
+Neste exemplo, o encantamento é um diretório com dois arquivos:
 
 - **O script** faz a parte que é sempre igual. Ele não improvisa.
 - **As instruções** dizem ao agente o que verificar antes de rodar o script, e o que fazer se ele falhar.
@@ -124,7 +132,7 @@ chmod +x ~/.config/parolsh/spells/deploy-website/deploy.sh
 E eu digo:
 
 ```text
-[claude] ~/projects/website ✦ lança o encantamento de deploy do meu site
+[claude] ~/projects/website ✦ lança o encantamento de deploy do site
 ```
 
 Um detalhe é importante aqui. O agente lê o script antes de lançar o encantamento, então o segredo não pode estar escrito no script nem no `spell.toml`. O script lê o segredo de outro arquivo. Isso mantém o segredo fora da conversa, mas não é um cofre. O agente roda com o meu usuário, e poderia abrir esse arquivo se resolvesse fazer isso.
